@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Щелкунчик: Снежный фронт — комикс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Neucha&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;color:#fff;font-family:Neucha,'Comic Sans MS',cursive}
+body{background:radial-gradient(ellipse at 50% 30%,#2b1838 0%,#120a1a 70%)}
+#track{display:flex;height:100%;transition:transform 1.15s cubic-bezier(.45,.05,.2,1);will-change:transform}
+.slide{flex:0 0 100vw;height:100vh;display:flex;align-items:center;justify-content:center;padding:2.2vh 5vw 8vh}
+.slide>svg{width:100%;height:100%;filter:drop-shadow(0 14px 34px rgba(0,0,0,.65));transform:translateZ(0);backface-visibility:hidden}
+.sfx{font-family:'Rubik Mono One',Impact,'Arial Black',sans-serif;paint-order:stroke;stroke:#111;stroke-linejoin:round}
+.bub text{font-family:Neucha,'Comic Sans MS',cursive}
+.pw,.bub,.sfxin,.fw,.twinkle,.spin,.wave,.sway,.smoke,.steam,.march,.shake,.run,.rise,.aurora{transform-box:fill-box}
+
+/* v41: медленный «наезд камеры» на текущую страницу — плавнее и живее */
+.slide.active>svg{animation:kb 16s ease-in-out infinite alternate}
+@keyframes kb{from{transform:translateZ(0) scale(1)}to{transform:translateZ(0) scale(1.025)}}
+/* поэтапное появление кадров */
+.pw{opacity:0;transform:scale(.95) translateY(10px);transform-origin:center;transition:opacity 1s cubic-bezier(.4,0,.2,1),transform 1.1s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
+.pw.on{opacity:1;transform:none}
+.bub{opacity:0;transform-origin:center}
+.pw.on .bub{animation:pop .65s cubic-bezier(.34,1.35,.64,1) .35s forwards}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(8px)}to{opacity:1;transform:none}}
+.sfxin{opacity:0;transform-origin:center}
+.pw.on .sfxin{animation:sfxin .7s .55s cubic-bezier(.34,1.4,.64,1) forwards,pulse 1.4s 1.25s ease-in-out infinite alternate}
+@keyframes sfxin{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{from{opacity:1;transform:scale(1)}to{opacity:1;transform:scale(1.05)}}
+
+/* живые детали */
+.steam{animation:steam 2.6s ease-in-out infinite}
+@keyframes steam{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-8px);opacity:.4}}
+.blink{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.3}}
+.flick{animation:flick 3s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:1}45%{opacity:.85}50%{opacity:.6}55%{opacity:.9}}
+.glint{animation:glint 3.5s ease-in-out infinite}
+@keyframes glint{0%,86%,100%{opacity:1}90%{opacity:.1}}
+.spin{animation:spin 2.2s linear infinite;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shake{animation:shake .7s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(1.5px,-1.5px)}75%{transform:translate(-1.5px,1.5px)}}
+.march{animation:march .6s ease-in-out infinite alternate}
+@keyframes march{to{transform:translateY(-6px)}}
+.wave{animation:wave 1.1s ease-in-out infinite alternate;transform-origin:left center}
+@keyframes wave{from{transform:skewY(-7deg) scaleX(.94)}to{transform:skewY(7deg)}}
+.fw{opacity:0;transform-origin:center;animation:fw 2.8s ease-out infinite}
+@keyframes fw{0%{transform:scale(.05);opacity:0}8%{opacity:1}65%{opacity:.9}100%{transform:scale(1);opacity:0}}
+.aurora{animation:aurora 7s ease-in-out infinite alternate}
+@keyframes aurora{from{transform:translateX(-30px);opacity:.45}to{transform:translateX(30px);opacity:.75}}
+.twinkle{animation:twinkle 2.2s ease-in-out infinite alternate;transform-origin:center}
+@keyframes twinkle{from{transform:scale(.85) rotate(-8deg)}to{transform:scale(1.15) rotate(8deg)}}
+.run{animation:run 3.2s linear infinite}
+@keyframes run{0%{transform:translateX(-40px);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateX(330px);opacity:0}}
+.sway{animation:sway 3s ease-in-out infinite alternate;transform-origin:top center}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.rise{animation:rise 4s ease-in-out infinite alternate}
+@keyframes rise{from{transform:translateY(10px)}to{transform:translateY(-6px)}}
+.glowp{animation:glowp 2s ease-in-out infinite alternate}
+@keyframes glowp{from{opacity:.45}to{opacity:.85}}
+
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.nav{position:fixed;top:50%;transform:translateY(-50%);z-index:10;width:52px;height:52px;border-radius:50%;border:3px solid #111;background:#ffe066;color:#111;font:700 26px/1 'Rubik Mono One',sans-serif;cursor:pointer;box-shadow:4px 4px 0 #111;transition:transform .15s}
+.nav:hover{transform:translateY(-50%) scale(1.08)}
+.nav:disabled{opacity:.25;cursor:default}
+#skip{position:fixed;top:2vh;right:1.6vw;z-index:11;background:#111c;border:2px solid #ffe06688;color:#ffe066;border-radius:20px;padding:6px 16px;font:20px Neucha,'Comic Sans MS',cursive;cursor:pointer}#skip:hover{background:#111;border-color:#ffe066}#done{position:fixed;right:5vw;bottom:9vh;z-index:11;border:3px solid #111;background:#ffe066;color:#111;font:700 24px/1 'Rubik Mono One',Impact,sans-serif;padding:16px 26px;border-radius:14px;box-shadow:5px 5px 0 #111;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(20px);transition:opacity .5s 1.5s,transform .5s 1.5s}#done.show{opacity:1;pointer-events:auto;transform:none}#done:hover{transform:scale(1.05)}#prev{left:1.2vw}#next{right:1.2vw}
+#bar{position:fixed;left:0;right:0;bottom:1.6vh;display:flex;justify-content:center;align-items:center;gap:18px;z-index:10;font-size:22px}
+#dots{display:flex;gap:10px}
+#dots button{width:14px;height:14px;border-radius:50%;border:2px solid #111;background:#5c4a6b;cursor:pointer;padding:0}
+#dots button.on{background:#ffe066;transform:scale(1.25)}
+#label{background:#111;padding:4px 14px;border-radius:20px;border:2px solid #ffe066;color:#ffe066}
+#bar .small{background:none;border:2px solid #ffe06688;color:#ffe066;border-radius:8px;padding:2px 10px;font:inherit;font-size:18px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- ======================= ОБЩИЕ ДЕТАЛИ ======================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="1.3" fill="#000"/></pattern>
+  <pattern id="wp" width="70" height="70" patternUnits="userSpaceOnUse">
+    <path d="M35 8 L44 35 L35 62 L26 35Z" fill="#9b2a4f"/>
+    <circle cx="0" cy="0" r="4" fill="#e0b13a" opacity=".6"/><circle cx="70" cy="0" r="4" fill="#e0b13a" opacity=".6"/>
+    <circle cx="0" cy="70" r="4" fill="#e0b13a" opacity=".6"/><circle cx="70" cy="70" r="4" fill="#e0b13a" opacity=".6"/>
+  </pattern>
+  <radialGradient id="warm"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".65"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowY"><stop offset="0" stop-color="#fff3b0" stop-opacity="1"/><stop offset=".45" stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+  <radialGradient id="moonGlow"><stop offset="0" stop-color="#f4f6d8" stop-opacity=".45"/><stop offset="1" stop-color="#f4f6d8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="torchGlow"><stop offset="0" stop-color="#ffb703" stop-opacity=".6"/><stop offset="1" stop-color="#ffb703" stop-opacity="0"/></radialGradient>
+  <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff1c9" stop-opacity=".95"/><stop offset="1" stop-color="#ffc6a8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gateLight" cx=".5" cy=".7"><stop offset="0" stop-color="#fff6d0"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#f29a4a"/></radialGradient>
+  <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1240"/><stop offset=".6" stop-color="#2a2a6e"/><stop offset="1" stop-color="#5a3a86"/></linearGradient>
+  <linearGradient id="forestSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050d"/><stop offset=".7" stop-color="#191542"/><stop offset="1" stop-color="#2a2160"/></linearGradient>
+  <linearGradient id="warSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120a33"/><stop offset=".65" stop-color="#4a1f5e"/><stop offset="1" stop-color="#a1405a"/></linearGradient>
+  <linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3580"/><stop offset=".55" stop-color="#e89bb0"/><stop offset="1" stop-color="#ffd6a5"/></linearGradient>
+  <linearGradient id="aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ef2a0"/><stop offset=".4" stop-color="#3ad6ff"/><stop offset=".75" stop-color="#c77dff"/><stop offset="1" stop-color="#ff7ab8"/></linearGradient>
+  <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="blur14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+
+  <g id="sb"><circle r="10" fill="#fff" stroke="#1a1a1a" stroke-width="2.5"/><path d="M-6 5 A8 8 0 0 0 7 3" fill="none" stroke="#a9c6e8" stroke-width="3"/></g>
+
+  <!-- ЩЕЛКУНЧИК (как в игре): 100 x 228 -->
+  <g id="nc" stroke="#1a1a1a" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="33" y="170" width="15" height="28" fill="var(--pants,#f4f1ea)"/>
+    <rect x="52" y="170" width="15" height="28" fill="var(--pants,#f4f1ea)"/>
+    <rect x="59" y="170" width="8" height="24" fill="#000" opacity=".1" stroke="none"/><rect x="40" y="170" width="8" height="24" fill="#000" opacity=".08" stroke="none"/>
+    <rect x="31" y="194" width="19" height="34" rx="3" fill="#141414"/>
+    <rect x="50" y="194" width="19" height="34" rx="3" fill="#141414"/>
+    <rect x="30" y="191" width="21" height="5" fill="#e0b13a"/><rect x="49" y="191" width="21" height="5" fill="#e0b13a"/>
+    <ellipse cx="38" cy="226" rx="11" ry="4" fill="#141414"/><ellipse cx="62" cy="226" rx="11" ry="4" fill="#141414"/>
+    <path d="M35 199 V219 M54 199 V219" stroke="#fff" stroke-width="2.2" opacity=".4" stroke-linecap="round"/>
+    <path d="M26 146 H74 L82 177 H18Z" fill="var(--coat,#c8102e)"/>
+    <path d="M19 173 H81" stroke="#e0b13a" stroke-width="3.5"/>
+    <path d="M62 147 H74 L81 171 H66Z" fill="#000" opacity=".16" stroke="none"/><path d="M26 147 L20 171" stroke="#fff" stroke-width="2" opacity=".25"/>
+    <rect x="26" y="106" width="48" height="46" rx="6" fill="var(--coat,#c8102e)"/>
+    <rect x="63" y="108" width="10" height="36" rx="4" fill="#000" opacity=".15" stroke="none"/><rect x="29" y="110" width="4" height="32" rx="2" fill="#fff" opacity=".22" stroke="none"/>
+    <path d="M27.5 112 V145 M72.5 112 V145" stroke="#e0b13a" stroke-width="1.4"/>
+    <path d="M50 112 V146" stroke="#e0b13a" stroke-width="1.6"/>
+    <g stroke="#e0b13a" stroke-width="2.8" stroke-linecap="round"><path d="M37 116 H63 M36 123 H64 M36 130 H64 M37 137 H63"/></g>
+    <g fill="#e0b13a" stroke-width="1"><circle cx="36" cy="116" r="1.8"/><circle cx="64" cy="116" r="1.8"/><circle cx="35" cy="123" r="1.8"/><circle cx="65" cy="123" r="1.8"/><circle cx="35" cy="130" r="1.8"/><circle cx="65" cy="130" r="1.8"/><circle cx="36" cy="137" r="1.8"/><circle cx="64" cy="137" r="1.8"/></g>
+    <rect x="25" y="144" width="50" height="8" fill="#f4f1ea"/>
+    <rect x="45" y="143" width="10" height="10" rx="1" fill="#e0b13a"/>
+    <rect x="36" y="102" width="28" height="7" rx="2" fill="#e0b13a"/>
+    <ellipse cx="29" cy="82" rx="7" ry="13" fill="#fff"/><ellipse cx="71" cy="82" rx="7" ry="13" fill="#fff"/>
+    <rect x="32" y="58" width="36" height="42" rx="5" fill="#f3c6a0"/>
+    <rect x="60" y="60" width="7" height="38" rx="3" fill="#c9875e" opacity=".3" stroke="none"/>
+    <path d="M24 74 q3 6 0 12 M27 70 q3 9 0 18 M73 70 q-3 9 0 18 M76 74 q-3 6 0 12" stroke="#bdbdbd" stroke-width="1.2" fill="none"/>
+    <path d="M30 96 Q33 113 42 110 Q46 117 50 112 Q54 117 58 110 Q67 113 70 96Z" fill="#fff"/>
+    <path d="M37 102 v6 M43 104 v7 M57 104 v7 M63 102 v6" stroke="#c4c4c4" stroke-width="1.2"/>
+    <rect x="40" y="92" width="20" height="8" rx="2" fill="#3a1a14"/>
+    <rect x="41" y="92" width="18" height="3.5" fill="#fff" stroke="none"/>
+    <path d="M45 92 V95.5 M50 92 V95.5 M55 92 V95.5" stroke-width=".9"/>
+    <path d="M23 86 Q30 79 38 83 Q46 79 50 85 Q54 79 62 83 Q70 79 77 86 Q72 94 62 90 Q55 92 50 88 Q45 92 38 90 Q28 94 23 86Z" fill="#fff"/>
+    <ellipse cx="50" cy="79" rx="3.5" ry="4" fill="#e8a283"/><circle cx="48.8" cy="77.5" r="1.1" fill="#fff" stroke="none"/>
+    <path d="M30 86 Q36 84 40 87 M60 87 Q64 84 70 86" stroke="#c4c4c4" stroke-width="1" fill="none"/>
+    <ellipse cx="50" cy="58" rx="25" ry="5" fill="#141414"/>
+    <path d="M29 56 L27 12 H73 L71 56Z" fill="#141414"/>
+    <path d="M33 16 L34 45" stroke="#fff" stroke-width="3" opacity=".22" stroke-linecap="round"/><path d="M62 14 L73 14 L71 46 L62 46Z" fill="#000" opacity=".35" stroke="none"/>
+    <rect x="26" y="8" width="48" height="6" rx="2" fill="#e0b13a"/>
+    <rect x="29" y="46" width="42" height="7" fill="#e0b13a"/>
+    <path d="M34 25 L50 37 L66 25" fill="none" stroke="#e0b13a" stroke-width="3"/>
+    <circle cx="50" cy="20" r="5" fill="#fff"/><circle cx="50" cy="20" r="2.5" fill="#c8102e" stroke="none"/>
+    <path d="M27 50 Q22 62 30 70 M73 50 Q78 62 70 70" stroke="#e0b13a" stroke-width="1.8" fill="none"/>
+    <rect x="47" y="0" width="6" height="9" rx="2" fill="#f4f1ea"/>
+  </g>
+  <g id="nc-epaul" stroke="#1a1a1a" stroke-width="2"><ellipse cx="24" cy="109" rx="11" ry="5" fill="#e0b13a"/><ellipse cx="76" cy="109" rx="11" ry="5" fill="#e0b13a"/><path d="M15 112 v5 M19 113 v6 M23 113 v6 M27 113 v5 M73 113 v5 M77 113 v6 M81 113 v6 M85 112 v5" stroke="#e0b13a" stroke-width="1.6"/></g>
+  <g id="nc-armL" stroke="#1a1a1a" stroke-width="2.4"><rect x="13" y="108" width="13" height="42" rx="6" fill="var(--coat,#c8102e)"/><rect x="13" y="142" width="13" height="5" fill="#e0b13a"/><circle cx="19.5" cy="153" r="6.5" fill="#fff"/><path d="M16 156 h7" stroke-width="1"/><rect x="22" y="110" width="3" height="30" fill="#000" opacity=".15" stroke="none"/></g>
+  <g id="nc-armR" stroke="#1a1a1a" stroke-width="2.4"><rect x="74" y="108" width="13" height="42" rx="6" fill="var(--coat,#c8102e)"/><rect x="74" y="142" width="13" height="5" fill="#e0b13a"/><circle cx="80.5" cy="153" r="6.5" fill="#fff"/><path d="M77 156 h7" stroke-width="1"/><rect x="83" y="110" width="3" height="30" fill="#000" opacity=".15" stroke="none"/></g>
+  <g id="nc-arms"><use href="#nc-armL"/><use href="#nc-armR"/><use href="#nc-epaul"/></g>
+  <g id="nc-arm-up"><use href="#nc-armL"/><use href="#nc-armR" transform="rotate(-150 80 110)"/><use href="#nc-epaul"/></g>
+  <g id="nc-arm-throw"><use href="#nc-arm-up"/><use href="#sb" transform="translate(106,62) scale(1.15)"/></g>
+  <g id="nc-arms-panic"><use href="#nc-armL" transform="rotate(150 20 110)"/><use href="#nc-armR" transform="rotate(-150 80 110)"/><use href="#nc-epaul"/></g>
+  <g id="nc-cheeks"><circle cx="36" cy="77" r="3.6" fill="#f28b8b" opacity=".7"/><circle cx="64" cy="77" r="3.6" fill="#f28b8b" opacity=".7"/></g>
+  <g id="nc-brows" fill="none" stroke-linecap="round"><path d="M35 64 Q41 60 46 64 M54 64 Q59 60 65 64" stroke="#1a1a1a" stroke-width="6"/><path d="M35 64 Q41 60 46 64 M54 64 Q59 60 65 64" stroke="#fff" stroke-width="3.6"/></g>
+  <g id="nc-e"><use href="#nc-cheeks"/><use href="#nc-brows"/><circle cx="41" cy="70" r="2.9" fill="#1a1a1a"/><circle cx="59" cy="70" r="2.9" fill="#1a1a1a"/><circle cx="42" cy="69" r=".9" fill="#fff"/><circle cx="60" cy="69" r=".9" fill="#fff"/></g>
+  <g id="nc-e-happy"><use href="#nc-cheeks"/><use href="#nc-brows"/><path d="M37 69 Q41 74 45 69 M55 69 Q59 74 63 69" fill="none" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/></g>
+  <g id="nc-e-angry"><use href="#nc-cheeks"/><path d="M34 62 L46 67 M66 62 L54 67" stroke="#1a1a1a" stroke-width="6.5" stroke-linecap="round"/><path d="M34 62 L46 67 M66 62 L54 67" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="41" cy="71" r="2.8" fill="#1a1a1a"/><circle cx="59" cy="71" r="2.8" fill="#1a1a1a"/></g>
+  <g id="nc-e-scared"><path d="M34 61 Q40 56 46 60 M54 60 Q60 56 66 61" fill="none" stroke="#1a1a1a" stroke-width="6" stroke-linecap="round"/><path d="M34 61 Q40 56 46 60 M54 60 Q60 56 66 61" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="41" cy="70" r="5.5" fill="#fff" stroke="#1a1a1a" stroke-width="2"/><circle cx="59" cy="70" r="5.5" fill="#fff" stroke="#1a1a1a" stroke-width="2"/><circle cx="41" cy="70" r="1.8" fill="#1a1a1a"/><circle cx="59" cy="70" r="1.8" fill="#1a1a1a"/><ellipse cx="50" cy="96" rx="8" ry="7.5" fill="#4a0d0d" stroke="#1a1a1a" stroke-width="2"/><path d="M73 60 Q78 69 73 72 Q68 69 73 60Z" fill="#9ad1ff" stroke="#1a1a1a" stroke-width="1.5"/></g>
+  <g id="nc-e-x"><path d="M37 66 L45 74 M45 66 L37 74 M55 66 L63 74 M63 66 L55 74" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/><ellipse cx="56" cy="102" rx="4" ry="5" fill="#f28b9b" stroke="#1a1a1a" stroke-width="1.5"/></g>
+  <g id="nc-e-confused"><use href="#nc-cheeks"/><path d="M35 65 H46" stroke="#1a1a1a" stroke-width="6" stroke-linecap="round"/><path d="M35 65 H46" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M53 61 Q59 55 66 61" fill="none" stroke="#1a1a1a" stroke-width="6" stroke-linecap="round"/><path d="M53 61 Q59 55 66 61" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="41" cy="71" r="2.9" fill="#1a1a1a"/><circle cx="59" cy="70" r="5" fill="#fff" stroke="#1a1a1a" stroke-width="2"/><circle cx="59" cy="70" r="1.9" fill="#1a1a1a"/></g>
+
+  <!-- МЫШЬ (как в игре): 100 x 142 -->
+  <g id="mouse" stroke="#1a1a1a" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M66 116 C102 124 114 92 98 80 C92 76 88 82 94 84" fill="none" stroke="#e9a0ab" stroke-width="5" stroke-linecap="round"/>
+    <path d="M78 121 l1 -5 M89 119 l2 -5 M99 112 l4 -3 M104 100 l4 0" stroke="#c97b88" stroke-width="1.4"/>
+    <ellipse cx="39" cy="137" rx="10" ry="5" fill="#f2a7b5"/><ellipse cx="61" cy="137" rx="10" ry="5" fill="#f2a7b5"/>
+    <rect x="35" y="112" width="13" height="23" fill="var(--coat,#2f6b4f)"/><rect x="52" y="112" width="13" height="23" fill="var(--coat,#2f6b4f)"/>
+    <rect x="35" y="128" width="13" height="5" fill="var(--trim,#c8323c)"/><rect x="52" y="128" width="13" height="5" fill="var(--trim,#c8323c)"/>
+    <path d="M30 74 H70 L76 120 H24Z" fill="var(--coat,#2f6b4f)"/>
+    <path d="M61 76 H70 L76 114 H64Z" fill="#000" opacity=".17" stroke="none"/><path d="M33 79 L29 112" stroke="#fff" stroke-width="3" opacity=".18" stroke-linecap="round"/>
+    <path d="M24 115 H76 L76.7 121 H23.3Z" fill="var(--trim,#c8323c)"/>
+    <rect x="47" y="76" width="6" height="39" fill="var(--trim,#c8323c)"/>
+    <path d="M33 77 L67 104" stroke="#7a4a26" stroke-width="4"/>
+    <g fill="#e0b13a" stroke-width="1"><circle cx="42" cy="82" r="1.9"/><circle cx="42" cy="90" r="1.9"/><circle cx="42" cy="98" r="1.9"/><circle cx="58" cy="82" r="1.9"/><circle cx="58" cy="90" r="1.9"/><circle cx="58" cy="98" r="1.9"/></g>
+    <path d="M30 98 l10 -3 v5 l-10 3Z M70 98 l-10 -3 v5 l10 3Z" fill="var(--trim,#c8323c)"/>
+    <rect x="27" y="104" width="46" height="6" fill="#1a1a1a"/><rect x="46" y="103" width="8" height="8" fill="#e0b13a"/>
+    <path d="M36 71 H64 L60 79 H40Z" fill="var(--trim,#c8323c)"/>
+    <rect x="26" y="73" width="13" height="5" rx="2" fill="#e0b13a"/><rect x="61" y="73" width="13" height="5" rx="2" fill="#e0b13a"/>
+    <circle cx="25" cy="22" r="17" fill="var(--fur,#8e9196)"/><circle cx="25" cy="22" r="10" fill="#f2a7b5" stroke="none"/>
+    <circle cx="75" cy="22" r="17" fill="var(--fur,#8e9196)"/><circle cx="75" cy="22" r="10" fill="#f2a7b5" stroke="none"/>
+    <circle cx="26" cy="24" r="5.5" fill="#e48b9c" stroke="none"/><circle cx="74" cy="24" r="5.5" fill="#e48b9c" stroke="none"/>
+    <ellipse cx="50" cy="45" rx="22" ry="22" fill="var(--fur,#8e9196)"/>
+    <path d="M61 26 Q75 42 66 63 Q64 46 61 26Z" fill="#000" opacity=".13" stroke="none"/><path d="M42 25 l3 -8 l3 7 l3 -8 l3 8" fill="var(--fur,#8e9196)" stroke-width="1.8"/>
+    <circle cx="35" cy="55" r="4" fill="#f2a7b5" opacity=".55" stroke="none"/><circle cx="65" cy="55" r="4" fill="#f2a7b5" opacity=".55" stroke="none"/>
+    <path d="M36 50 Q50 78 64 50 Q50 56 36 50Z" fill="#b8bbc0"/>
+    <circle cx="50" cy="66" r="4.2" fill="#e86a86"/><circle cx="48.6" cy="64.6" r="1.2" fill="#fff" stroke="none"/>
+    <rect x="46.5" y="70" width="7" height="6" rx="1" fill="#fff" stroke-width="1.2"/><path d="M50 70 V76" stroke-width=".9"/>
+    <g fill="#5a5d63" stroke="none"><circle cx="42" cy="59" r=".9"/><circle cx="44" cy="62" r=".9"/><circle cx="58" cy="59" r=".9"/><circle cx="56" cy="62" r=".9"/></g>
+    <path d="M40 58 L22 54 M40 61 L22 64 M60 58 L78 54 M60 61 L78 64" stroke-width="1.3"/>
+  </g>
+  <g id="m-armL" stroke="#1a1a1a" stroke-width="2.4"><rect x="24" y="78" width="11" height="28" rx="5" fill="var(--coat,#2f6b4f)"/><rect x="24" y="100" width="11" height="5" fill="var(--trim,#c8323c)"/><circle cx="29.5" cy="109" r="5" fill="#f2a7b5"/></g>
+  <g id="m-armR" stroke="#1a1a1a" stroke-width="2.4"><rect x="65" y="78" width="11" height="28" rx="5" fill="var(--coat,#2f6b4f)"/><rect x="65" y="100" width="11" height="5" fill="var(--trim,#c8323c)"/><circle cx="70.5" cy="109" r="5" fill="#f2a7b5"/></g>
+  <g id="m-arms"><use href="#m-armL" transform="rotate(12 30 78)"/><use href="#m-armR" transform="rotate(-12 70 78)"/></g>
+  <g id="m-arm-throw"><use href="#m-armL" transform="rotate(12 30 78)"/><use href="#m-armR" transform="rotate(-150 70 78)"/><use href="#sb" transform="translate(88,45)"/></g>
+  <g id="m-arm-point"><use href="#m-armL" transform="rotate(12 30 78)"/><use href="#m-armR" transform="rotate(-95 70 78)"/></g>
+  <g id="m-arms-up"><use href="#m-armL" transform="rotate(150 30 78)"/><use href="#m-armR" transform="rotate(-150 70 78)"/></g>
+  <g id="m-e"><ellipse cx="42" cy="43" rx="3.2" ry="4.2" fill="var(--eye,#1a1a1a)" stroke="#1a1a1a" stroke-width="1.3"/><ellipse cx="58" cy="43" rx="3.2" ry="4.2" fill="var(--eye,#1a1a1a)" stroke="#1a1a1a" stroke-width="1.3"/><circle cx="43.2" cy="41.5" r="1.1" fill="#fff"/><circle cx="59.2" cy="41.5" r="1.1" fill="#fff"/><path d="M35 34 L46 38 M65 34 L54 38" stroke="#1a1a1a" stroke-width="2.8" stroke-linecap="round"/></g>
+  <g id="m-e-laugh"><path d="M37 44 Q42 37 47 44 M53 44 Q58 37 63 44" fill="none" stroke="#1a1a1a" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="6" ry="4" fill="#6b0f1a" stroke="#1a1a1a" stroke-width="1.3"/></g>
+  <g id="m-cap" stroke="#1a1a1a" stroke-width="2.2" stroke-linejoin="round"><path d="M32 31 Q32 13 50 12 Q68 13 68 31Z" fill="var(--coat,#2f6b4f)"/><path d="M58 14 Q68 16 68 31 H60Z" fill="#000" opacity=".18" stroke="none"/><rect x="31" y="26" width="38" height="7" fill="var(--trim,#c8323c)"/><path d="M33 33 Q50 41 67 33" fill="none" stroke-width="4.5"/><circle cx="50" cy="21" r="3" fill="#e0b13a"/></g>
+  <g id="m-shako" stroke="#1a1a1a" stroke-width="2.2" stroke-linejoin="round"><path d="M35 32 L33 4 H67 L65 32Z" fill="#1d1d24"/><path d="M58 5 H67 L65 31 H58Z" fill="#fff" opacity=".12" stroke="none"/><rect x="33" y="25" width="34" height="6" fill="var(--trim,#c8323c)"/><rect x="32" y="2" width="36" height="5" fill="#e0b13a"/><ellipse cx="50" cy="-4" rx="5" ry="8" fill="var(--trim,#c8323c)"/><path d="M42 12 L50 20 L58 12" fill="none" stroke="#e0b13a" stroke-width="2.5"/><path d="M35 33 Q50 41 65 33" fill="none" stroke-width="4"/></g>
+  <g id="m-backcap"><use href="#m-backc"/><use href="#m-cap"/></g>
+  <g id="m-backc" stroke="#1a1a1a" stroke-width="2.4" stroke-linejoin="round">
+    <ellipse cx="39" cy="137" rx="10" ry="5" fill="#f2a7b5"/><ellipse cx="61" cy="137" rx="10" ry="5" fill="#f2a7b5"/>
+    <rect x="35" y="112" width="13" height="23" fill="var(--coat,#2f6b4f)"/><rect x="52" y="112" width="13" height="23" fill="var(--coat,#2f6b4f)"/>
+    <rect x="35" y="128" width="13" height="5" fill="var(--trim,#c8323c)"/><rect x="52" y="128" width="13" height="5" fill="var(--trim,#c8323c)"/>
+    <rect x="20" y="78" width="11" height="30" rx="5" fill="var(--coat,#2f6b4f)"/><rect x="69" y="78" width="11" height="30" rx="5" fill="var(--coat,#2f6b4f)"/>
+    <path d="M30 72 H70 L76 120 H24Z" fill="var(--coat,#2f6b4f)"/>
+    <path d="M24 115 H76 L76.7 121 H23.3Z" fill="var(--trim,#c8323c)"/>
+    <rect x="27" y="102" width="46" height="6" fill="#1a1a1a"/>
+    <path d="M50 108 V119"/>
+    <rect x="55" y="84" width="16" height="15" rx="2" fill="#7a4a26"/>
+    <path d="M50 118 C50 140 80 142 94 126" fill="none" stroke="#e9a0ab" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="25" cy="22" r="17" fill="var(--fur,#8e9196)"/><circle cx="75" cy="22" r="17" fill="var(--fur,#8e9196)"/>
+    <ellipse cx="50" cy="45" rx="22" ry="22" fill="var(--fur,#8e9196)"/>
+  </g>
+  <!-- КОРОЛЬ МЫШЕЙ -->
+  <g id="king-cape"><path d="M28 72 Q10 110 4 142 L96 142 Q90 110 72 72Z" fill="#5a189a" stroke="#1a1a1a" stroke-width="2.4"/><path d="M4 142 L96 142" stroke="#fff" stroke-width="6"/></g>
+  <g id="king-crown"><path d="M34 30 L34 5 L42 16 L50 0 L58 16 L66 5 L66 30Z" fill="#f4c542" stroke="#1a1a1a" stroke-width="2.4"/><circle cx="50" cy="19" r="3.5" fill="#e63946" stroke="#1a1a1a" stroke-width="1.4"/><circle cx="40" cy="23" r="2" fill="#4cc9f0"/><circle cx="60" cy="23" r="2" fill="#4cc9f0"/></g>
+  <g id="king-body" style="--coat:#7b1e3a;--trim:#e0b13a;--fur:#757a84">
+    <use href="#king-cape"/><use href="#mouse"/>
+    <path d="M32 76 L68 106" stroke="#4cc9f0" stroke-width="6"/>
+    <path data-burst="38,92,6,6,2.6,2.6,5,0" fill="#f4c542" stroke="#1a1a1a" stroke-width="1"/>
+    <g stroke="#1a1a1a" stroke-width="2"><ellipse cx="30" cy="76" rx="10" ry="4.5" fill="#e0b13a"/><ellipse cx="70" cy="76" rx="10" ry="4.5" fill="#e0b13a"/></g>
+    <use href="#king-crown"/>
+  </g>
+  <g id="king-back" style="--coat:#7b1e3a;--trim:#e0b13a;--fur:#757a84"><use href="#m-backc"/><path d="M27 70 Q14 110 8 142 L92 142 Q86 110 73 70Z" fill="#5a189a" stroke="#1a1a1a" stroke-width="2.4"/><path d="M8 142 L92 142" stroke="#fff" stroke-width="6"/><use href="#king-crown" transform="translate(0,-2)"/></g>
+  <g id="scepter"><line x1="0" y1="0" x2="16" y2="-62" stroke="#111" stroke-width="7" stroke-linecap="round"/><line x1="0" y1="0" x2="16" y2="-62" stroke="#f4c542" stroke-width="3.5" stroke-linecap="round"/><circle cx="17" cy="-66" r="7" fill="#e63946" stroke="#111" stroke-width="2.5"/></g>
+
+  <g id="ptree">
+    <rect x="53" y="160" width="14" height="26" fill="#0a0705"/>
+    <polygon points="60,75 -2,165 122,165" fill="var(--tc,#0e1a2b)"/>
+    <polygon points="60,35 8,115 112,115" fill="var(--tc,#0e1a2b)"/>
+    <polygon points="60,0 18,70 102,70" fill="var(--tc,#0e1a2b)"/>
+    <g fill="var(--snow,#dfe9f5)" opacity=".9">
+      <path d="M60 0 L47 22 Q54 18 60 23 Q66 18 73 22Z"/>
+      <path d="M16 72 Q26 60 38 66 Q49 58 60 66 Q71 58 82 66 Q94 60 104 72Z"/>
+      <path d="M6 117 Q18 104 33 111 Q46 102 60 110 Q74 102 87 111 Q102 104 114 117Z"/>
+      <path d="M-4 167 Q10 152 28 160 Q44 150 60 158 Q76 150 92 160 Q110 152 124 167Z"/>
+    </g>
+  </g>
+  <g id="xtree" stroke="#111" stroke-width="2.5" stroke-linejoin="round">
+    <rect x="50" y="160" width="20" height="24" fill="#6b3e26"/>
+    <polygon points="60,80 0,166 120,166" fill="#1f7a3a"/>
+    <polygon points="60,40 10,118 110,118" fill="#238a42"/>
+    <polygon points="60,8 20,72 100,72" fill="#279a4a"/>
+    <path d="M28 64 Q60 80 92 60 M18 110 Q60 128 102 106 M10 158 Q60 176 112 152" fill="none" stroke="#f4c542" stroke-width="2.5"/>
+    <g stroke-width="1.8">
+      <circle cx="45" cy="50" r="5" fill="#e63946" class="blink"/><circle cx="72" cy="58" r="5" fill="#4cc9f0"/><circle cx="35" cy="95" r="5.5" fill="#f4c542" class="blink"/>
+      <circle cx="82" cy="98" r="5.5" fill="#e63946"/><circle cx="58" cy="90" r="5" fill="#9b5de5" class="blink"/><circle cx="25" cy="145" r="6" fill="#4cc9f0" class="blink"/>
+      <circle cx="62" cy="142" r="6" fill="#e63946"/><circle cx="96" cy="148" r="6" fill="#f4c542" class="blink"/><circle cx="56" cy="32" r="4.5" fill="#f4c542"/>
+    </g>
+    <g class="twinkle"><path data-burst="60,6,15,15,6.5,6.5,5,0" fill="#ffd60a" stroke-width="2.5"/></g>
+  </g>
+
+  <!-- ДОМИК ГОРОДКА (120 x 132) -->
+  <g id="hs" stroke="#1a1a1a" stroke-width="2.5" stroke-linejoin="round">
+    <rect x="82" y="12" width="14" height="32" fill="#8b3a3a"/><rect x="79" y="8" width="20" height="8" rx="3" fill="#fff"/>
+    <rect x="12" y="52" width="96" height="80" fill="var(--wall,#9ad1c4)"/>
+    <path d="M12 76 H108" stroke="#fff" stroke-width="3" stroke-dasharray="6 5" opacity=".7"/>
+    <polygon points="2,56 60,8 118,56" fill="var(--roof,#c8102e)"/>
+    <path d="M0 58 L60 3 L120 58 Q108 50 96 60 Q84 50 72 60 Q60 50 48 60 Q36 50 24 60 Q12 50 0 58Z" fill="#fff"/>
+    <circle cx="60" cy="34" r="7" fill="var(--win,#ffd166)" class="flick"/>
+    <rect x="14" y="80" width="7" height="30" fill="var(--roof,#c8102e)"/><rect x="51" y="80" width="7" height="30" fill="var(--roof,#c8102e)"/>
+    <rect x="22" y="82" width="28" height="26" rx="3" fill="var(--win,#ffd166)" class="flick"/><path d="M36 82 V108 M22 95 H50" stroke-width="3"/>
+    <rect x="18" y="106" width="36" height="6" rx="3" fill="#fff"/>
+    <path d="M66 132 V96 Q78 84 90 96 V132Z" fill="#7a3b1e"/>
+    <circle cx="78" cy="104" r="6" fill="none" stroke="#2d6a4f" stroke-width="4"/><circle cx="86" cy="116" r="2" fill="#e0b13a"/>
+    <path d="M60 52 H108" stroke="#000" stroke-width="8" opacity=".12"/><path d="M88 52 H108 V132 H88Z" fill="#000" opacity=".1" stroke="none"/>
+    <path d="M10 60 l3 9 l3 -9 M30 60 l2 7 l2 -7 M86 60 l3 10 l3 -10 M104 60 l2 7 l2 -7" fill="#dff3ff" stroke-width="1.3"/>
+    <g data-bulbs="6,55,58,10,6"></g><g data-bulbs="62,10,114,55,6"></g>
+    <path d="M-6 132 Q60 124 126 132 V138 H-6Z" fill="#fff"/>
+  </g>
+  <g id="snowman" stroke="#1a1a1a" stroke-width="2.5"><path d="M-15 -60 l-18 -12 M15 -60 l18 -14" stroke="#6b3e26" stroke-width="3"/><circle cx="0" cy="-22" r="22" fill="#fff"/><circle cx="0" cy="-58" r="16" fill="#fff"/><circle cx="0" cy="-84" r="12" fill="#fff"/><path d="M-12 -72 H12 L10 -66 H-10Z" fill="#e63946"/><path d="M7 -68 v15" stroke="#e63946" stroke-width="5"/><rect x="-10" y="-112" width="20" height="16" fill="#1a1a1a"/><rect x="-15" y="-97" width="30" height="4" fill="#1a1a1a"/><circle cx="-4" cy="-87" r="1.8" fill="#1a1a1a"/><circle cx="4" cy="-87" r="1.8" fill="#1a1a1a"/><path d="M0 -83 l11 3 l-11 2Z" fill="#f77f00"/><circle cy="-58" r="2" fill="#1a1a1a"/><circle cy="-48" r="2" fill="#1a1a1a"/><circle cy="-28" r="2" fill="#1a1a1a"/></g>
+  <g id="sleigh" stroke="#1a1a1a" stroke-width="2.5"><path d="M-40 0 H40 Q52 0 52 -12" fill="none" stroke-width="4"/><path d="M-34 -6 H30 L38 -34 H-26 Q-40 -34 -38 -18Z" fill="#c8102e"/><path d="M-30 -26 H32" stroke="#e0b13a" stroke-width="3"/><rect x="-22" y="-56" width="20" height="22" fill="#2a9d8f"/><rect x="-14" y="-56" width="4" height="22" fill="#ffd60a"/><rect x="2" y="-50" width="22" height="16" fill="#9b5de5"/><rect x="11" y="-50" width="4" height="16" fill="#fff"/></g>
+  <g id="lamp"><circle cx="0" cy="-92" r="26" fill="url(#glowY)" class="glowp"/><line x1="0" y1="0" x2="0" y2="-84" stroke="#1a1a1a" stroke-width="6"/><line x1="0" y1="0" x2="0" y2="-84" stroke="#3a3f5c" stroke-width="3"/><path d="M-9 -84 H9 L6 -100 H-6Z" fill="#ffe28a" stroke="#1a1a1a" stroke-width="2.5"/><path d="M-11 -100 H11 L0 -110Z" fill="#1a1a1a"/></g>
+
+  <!-- ДВОРЕЦ ЩЕЛКУНЧИКОВ (600 x 456, шпиль до -46) -->
+  <g id="palace" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round">
+    <rect x="120" y="212" width="360" height="228" fill="#f9dbe6"/>
+    <g data-cren="120,198,360,16,24,#f9dbe6"></g>
+    <g data-win="140,262,34,62;190,262,34,62;376,262,34,62;426,262,34,62;140,352,34,56;190,352,34,56;376,352,34,56;426,352,34,56"></g>
+    <g data-bulbs="124,222,476,222,16"></g>
+    <rect x="30" y="160" width="100" height="280" fill="#ffe9f0"/>
+    <rect x="470" y="160" width="100" height="280" fill="#ffe9f0"/>
+    <g data-win="62,200,36,58;62,300,36,58;502,200,36,58;502,300,36,58"></g>
+    <rect x="16" y="152" width="128" height="12" fill="#e0b13a"/><rect x="456" y="152" width="128" height="12" fill="#e0b13a"/>
+    <path d="M18 154 L80 28 L142 154Z" fill="#e63946"/><path d="M458 154 L520 28 L582 154Z" fill="#e63946"/>
+    <path d="M40 110 L80 28 L120 110 M60 110 L80 28 L100 110 M480 110 L520 28 L560 110 M500 110 L520 28 L540 110" fill="none" stroke="#e0b13a" stroke-width="3"/>
+    <path d="M64 60 Q80 46 96 60 L80 28Z M504 60 Q520 46 536 60 L520 28Z" fill="#fff"/>
+    <line x1="80" y1="30" x2="80" y2="-4" stroke-width="4"/><line x1="520" y1="30" x2="520" y2="-4" stroke-width="4"/>
+    <g class="wave"><path d="M80 -4 L114 4 L80 14Z" fill="#e63946" stroke-width="2.5"/></g>
+    <g class="wave"><path d="M520 -4 L554 4 L520 14Z" fill="#2ec4b6" stroke-width="2.5"/></g>
+    <rect x="200" y="150" width="200" height="290" fill="#fff4f8"/>
+    <path d="M194 152 C174 96 250 74 300 10 C350 74 426 96 406 152Z" fill="#2ec4b6"/>
+    <path d="M212 122 Q300 96 388 122 M236 84 Q300 66 364 84" fill="none" stroke="#e0b13a" stroke-width="5"/>
+    <path d="M266 52 C284 36 292 22 300 10 C308 22 316 36 334 52 Q317 60 300 52 Q283 60 266 52Z" fill="#fff"/>
+    <line x1="300" y1="12" x2="300" y2="-22" stroke-width="5"/>
+    <g style="opacity:var(--staro,1)"><circle cx="300" cy="-30" r="70" fill="url(#glowY)" class="glowp" stroke="none"/><g class="twinkle"><path data-burst="300,-30,24,24,10,10,5,0" fill="#ffd60a" stroke-width="2.5"/></g></g>
+    <rect x="190" y="144" width="220" height="12" fill="#e0b13a"/>
+    <circle cx="300" cy="190" r="22" fill="#fff"/><path d="M300 190 V174 M300 190 L311 184" stroke-width="3" stroke-linecap="round"/>
+    <g data-win="222,232,40,82;280,232,40,82;338,232,40,82"></g>
+    <path d="M246 440 V364 A54 54 0 0 1 354 364 V440Z" fill="var(--gate,#7a3b1e)"/>
+    <path d="M300 312 V440" stroke-width="3"/>
+    <g fill="#e0b13a" stroke-width="1.5"><circle cx="270" cy="380" r="3"/><circle cx="270" cy="410" r="3"/><circle cx="330" cy="380" r="3"/><circle cx="330" cy="410" r="3"/></g>
+    <circle cx="300" cy="330" r="14" fill="none" stroke="#1a1a1a" stroke-width="10"/><circle cx="300" cy="330" r="14" fill="none" stroke="#2d6a4f" stroke-width="6"/>
+    <path d="M294 342 L300 336 L306 342 L300 348Z" fill="#e63946" stroke-width="1.5"/>
+    <path d="M222 440 H378 L392 454 H208Z" fill="#fff"/>
+    <path d="M-20 440 Q300 428 620 440 V458 H-20Z" fill="#fff"/>
+  </g>
+
+  <g id="mug" stroke="#1a1a1a" stroke-width="2.5">
+    <path d="M32 14 Q47 13 46 26 Q45 39 32 37" fill="none" stroke-width="8"/>
+    <path d="M32 14 Q47 13 46 26 Q45 39 32 37" fill="none" stroke="var(--mug,#e63946)" stroke-width="3.5"/>
+    <rect x="0" y="6" width="34" height="38" rx="6" fill="var(--mug,#e63946)"/>
+    <path d="M3 24 h28" stroke="#fff" stroke-width="3" stroke-dasharray="3 4"/>
+    <ellipse cx="17" cy="7" rx="16" ry="5" fill="#5a2e1a"/>
+    <rect x="6" y="1" width="8" height="7" rx="2" fill="#fff" stroke-width="1.5"/>
+    <rect x="17" y="2" width="8" height="6" rx="2" fill="#ffd6e0" stroke-width="1.5"/>
+  </g>
+  <g id="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M9 0 q-6 -8 0 -16 q6 -8 0 -16"/><path d="M22 -3 q-6 -8 0 -16 q6 -8 0 -16"/></g>
+  <g id="torch"><circle cy="-14" r="55" fill="url(#torchGlow)" class="glowp"/><line x1="0" y1="-4" x2="0" y2="46" stroke="#111" stroke-width="7" stroke-linecap="round"/><line x1="0" y1="-4" x2="0" y2="46" stroke="#7a4a26" stroke-width="4"/><path d="M0 -30 Q13 -12 7 0 Q0 5 -7 0 Q-13 -12 0 -30Z" fill="#ff9f1c" stroke="#111" stroke-width="2" class="flick"/><path d="M0 -17 Q5 -8 2 0 Q0 2 -2 0 Q-5 -8 0 -17Z" fill="#ffe066"/></g>
+
+  <!-- КАТАПУЛЬТА (240 x 152, ось рычага в 110,44) -->
+  <g id="cat-base" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round">
+    <path d="M60 104 Q84 86 104 54" fill="none" stroke="#d9c08b" stroke-width="3"/>
+    <rect x="10" y="102" width="210" height="18" rx="4" fill="#8b5a2b"/>
+    <path d="M80 106 L110 42 L140 106" fill="none" stroke="#1a1a1a" stroke-width="13"/>
+    <path d="M80 106 L110 42 L140 106" fill="none" stroke="#a0693a" stroke-width="8"/>
+    <path d="M94 76 H126" stroke="#a0693a" stroke-width="6"/>
+    <rect x="176" y="70" width="36" height="34" fill="#a0693a"/><path d="M176 80 H212" stroke-width="2"/>
+    <g><circle cx="44" cy="130" r="21" fill="#6b3e1f"/><path d="M23 130 H65 M44 109 V151 M29 115 L59 145 M59 115 L29 145" stroke="#a0693a" stroke-width="3"/><circle cx="44" cy="130" r="5" fill="#e0b13a"/></g>
+    <g><circle cx="184" cy="130" r="21" fill="#6b3e1f"/><path d="M163 130 H205 M184 109 V151 M169 115 L199 145 M199 115 L169 145" stroke="#a0693a" stroke-width="3"/><circle cx="184" cy="130" r="5" fill="#e0b13a"/></g>
+  </g>
+  <g id="cat-arm" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round">
+    <rect x="-130" y="-6" width="138" height="12" rx="5" fill="#a0693a"/>
+    <path d="M-154 -8 Q-154 16 -128 16 Q-102 16 -102 -8Z" fill="#8b5a2b"/>
+    <circle cx="0" cy="0" r="7" fill="#e0b13a"/>
+  </g>
+</defs>
+</svg>
+
+<div id="track">
+
+<!-- ============================ СЛАЙД 1 ============================ -->
+<section class="slide" data-title="Новогодний город">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+<rect width="1600" height="900" fill="#fbf3e0"/>
+
+<!-- 1A: панорама городка и дворца -->
+<svg class="pn" x="30" y="30" width="1540" height="330" viewBox="0 0 1540 330">
+  <rect width="1540" height="330" fill="url(#night)"/>
+  <g data-stars="0,0,1540,200,110,2"></g>
+  <g class="aurora"><path d="M-60 100 Q300 20 640 80 T1240 60 T1620 40 V110 Q1240 140 900 120 T300 150 T-60 160Z" fill="url(#aur)" filter="url(#blur14)"/></g>
+  <circle cx="1450" cy="62" r="70" fill="url(#moonGlow)"/><circle cx="1450" cy="62" r="28" fill="#fff8d6" stroke="#111" stroke-width="2.5"/>
+  <g data-fw="380,70,48,#ff4d6d,0"></g><g data-fw="1180,60,44,#ffd60a,.9"></g><g data-fw="930,46,34,#4cc9f0,1.7"></g>
+  <g data-fw="250,40,30,#80ed99,2.2"></g><g data-fw="1320,110,38,#f72585,1.3"></g><g data-fw="560,40,30,#c77dff,.5"></g>
+  <path d="M0 250 Q300 205 700 240 Q1100 205 1540 236 V330 H0Z" fill="#b9c8ec"/>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(70,180) scale(.55)"/></g>
+  <g style="--wall:#cdb4db;--roof:#e63946"><use href="#hs" transform="translate(150,176) scale(.55)"/></g>
+  <g style="--wall:#a0e7e5;--roof:#9b2226"><use href="#hs" transform="translate(240,182) scale(.55)"/></g>
+  <g style="--wall:#ffafcc;--roof:#3a86ff"><use href="#hs" transform="translate(1110,178) scale(.55)"/></g>
+  <g style="--wall:#caffbf;--roof:#e63946"><use href="#hs" transform="translate(1200,182) scale(.55)"/></g>
+  <g style="--wall:#fdffb6;--roof:#7b2cbf"><use href="#hs" transform="translate(1290,176) scale(.55)"/></g>
+  <ellipse cx="770" cy="200" rx="420" ry="150" fill="url(#glowY)" opacity=".45" class="glowp"/>
+  <use href="#palace" transform="translate(566,34) scale(.68)"/>
+  <g transform="translate(728,248) scale(.28)" data-u="nc nc-arms nc-e"></g>
+  <g transform="translate(790,248) scale(.28)" data-u="nc nc-arms nc-e"></g>
+  <path d="M0 300 Q770 282 1540 300 V330 H0Z" fill="#eef4ff" stroke="#111" stroke-width="3"/>
+  <use href="#xtree" transform="translate(462,128) scale(.95)"/>
+  <g style="--wall:#ffadad;--roof:#1d3557"><use href="#hs" transform="translate(20,190) scale(.85)"/></g>
+  <g style="--wall:#9bf6ff;--roof:#c8102e"><use href="#hs" transform="translate(135,195) scale(.82)"/></g>
+  <g style="--wall:#ffd6a5;--roof:#6a4c93"><use href="#hs" transform="translate(250,190) scale(.85)"/></g>
+  <g style="--wall:#bdb2ff;--roof:#2a9d8f"><use href="#hs" transform="translate(358,198) scale(.8)"/></g>
+  <g style="--wall:#caffbf;--roof:#c8102e"><use href="#hs" transform="translate(1010,195) scale(.82)"/></g>
+  <g style="--wall:#ffc6ff;--roof:#1d3557"><use href="#hs" transform="translate(1120,190) scale(.85)"/></g>
+  <g style="--wall:#fdffb6;--roof:#2a9d8f"><use href="#hs" transform="translate(1232,196) scale(.82)"/></g>
+  <g style="--wall:#a0c4ff;--roof:#e63946"><use href="#hs" transform="translate(1340,190) scale(.85)"/></g>
+  <g style="--wall:#ffadad;--roof:#6a4c93"><use href="#hs" transform="translate(1448,196) scale(.8)"/></g>
+  <path d="M240 214 Q420 262 600 212 Q770 250 940 212 Q1125 262 1310 214" fill="none" stroke="#1a1a1a" stroke-width="2" data-lights="30" data-lr="4.5"/>
+  <use href="#snowman" transform="translate(452,318) scale(.55)"/><use href="#snowman" transform="translate(1000,320) scale(.5)"/>
+  <use href="#sleigh" transform="translate(880,322) scale(.75)"/>
+  <g fill="#c9d3e6" opacity=".7"><g class="smoke"><circle cx="99" cy="186" r="6"/><circle cx="106" cy="172" r="8"/></g><g class="smoke" style="animation-delay:-1.5s"><circle cx="1418" cy="188" r="6"/><circle cx="1424" cy="174" r="8"/></g><g class="smoke" style="animation-delay:-2.5s"><circle cx="329" cy="188" r="6"/><circle cx="335" cy="174" r="8"/></g></g>
+  <use href="#lamp" transform="translate(600,312)"/><use href="#lamp" transform="translate(940,312)"/><use href="#lamp" transform="translate(240,316) scale(.8)"/><use href="#lamp" transform="translate(1310,316) scale(.8)"/>
+  <g data-snow="0,0,1540,330,70,3,3"></g>
+  <g class="bub" data-k="cap" data-at="16,12" data-fs="22" data-t="Город Щелкунчиков готовится к Рождеству. Над дворцом сияет|Новогодняя Звезда — в ней всё волшебство праздника!"></g>
+</svg>
+
+<!-- 1B: праздник во дворце -->
+<svg class="pn" x="30" y="384" width="1000" height="486" viewBox="0 0 1000 486">
+  <rect width="1000" height="486" fill="#7a1d3a"/>
+  <rect width="1000" height="486" fill="url(#wp)"/>
+  <rect y="300" width="1000" height="90" fill="#5a1530" stroke="#111" stroke-width="3"/>
+  <path d="M0 318 H1000" stroke="#e0b13a" stroke-width="3" opacity=".7"/>
+  <ellipse cx="500" cy="250" rx="560" ry="300" fill="url(#warm)" class="glowp"/>
+  <path d="M28 330 V130 A70 70 0 0 1 168 130 V330Z" fill="#5a3218" stroke="#111" stroke-width="4"/>
+  <path d="M42 318 V134 A56 56 0 0 1 154 134 V318Z" fill="url(#night)"/>
+  <g data-fw="98,140,34,#ff4d6d,.3"></g><g data-fw="70,200,24,#ffd60a,1.4"></g><g data-fw="130,230,22,#4cc9f0,2.1"></g>
+  <path d="M42 290 Q98 270 154 292 V318 H42Z" fill="#e8f1fb"/>
+  <path d="M98 80 V318 M42 230 H154" stroke="#5a3218" stroke-width="8"/>
+  <g class="sway">
+    <line x1="600" y1="0" x2="600" y2="40" stroke="#111" stroke-width="4"/>
+    <circle cx="600" cy="52" r="70" fill="url(#glowY)" opacity=".5"/>
+    <path d="M540 60 Q600 100 660 60" fill="none" stroke="#e0b13a" stroke-width="7"/>
+    <ellipse cx="600" cy="48" rx="30" ry="12" fill="#e0b13a" stroke="#111" stroke-width="3"/>
+    <g stroke="#111" stroke-width="2"><rect x="534" y="40" width="10" height="20" fill="#fff"/><rect x="595" y="20" width="10" height="20" fill="#fff"/><rect x="656" y="40" width="10" height="20" fill="#fff"/></g>
+    <g class="flick"><path d="M539 40 q-6 -10 0 -16 q6 6 0 16Z M600 20 q-6 -10 0 -16 q6 6 0 16Z M661 40 q-6 -10 0 -16 q6 6 0 16Z" fill="#ffb703"/></g>
+  </g>
+  <g transform="translate(345,96)" stroke="#111">
+    <circle r="44" fill="#5a3218" stroke-width="4"/><circle r="35" fill="#fff6e0" stroke-width="3"/>
+    <g font-family="Neucha,cursive" font-size="13" text-anchor="middle" fill="#111" stroke="none"><text y="-21">12</text><text x="25" y="5">3</text><text y="31">6</text><text x="-25" y="5">9</text></g>
+    <line x1="0" y1="0" x2="-1.5" y2="-20" stroke-width="4" stroke-linecap="round"/><line x1="0" y1="0" x2="-14" y2="-25" stroke-width="2.5" stroke-linecap="round"/><circle r="3" fill="#111"/>
+  </g>
+  <path d="M0 20 Q125 80 250 20 Q375 80 500 20 Q625 80 750 20 Q875 80 1000 20" fill="none" stroke="#1f5e2e" stroke-width="12" stroke-linecap="round" data-lights="20"/>
+  <use href="#xtree" transform="translate(842,150) scale(1.2)"/>
+  <g stroke="#111" stroke-width="3"><rect x="860" y="340" width="50" height="44" fill="#2a9d8f"/><rect x="880" y="340" width="10" height="44" fill="#e9c46a"/><rect x="920" y="356" width="56" height="30" fill="#e76f51"/><rect x="943" y="356" width="10" height="30" fill="#fff"/></g>
+  <g transform="translate(165,155) scale(1.5)" data-u="nc nc-arms nc-e-happy"></g>
+  <g transform="translate(405,150) scale(1.5)" style="--coat:#1d6e45" data-u="nc nc-arms nc-e"></g>
+  <g transform="translate(645,155) scale(1.5)" style="--coat:#264c9e" data-u="nc nc-arms nc-e-happy"></g>
+  <rect x="110" y="378" width="760" height="18" rx="6" fill="#7a4a26" stroke="#111" stroke-width="3"/>
+  <path d="M120 394 H860 V490 H120Z" fill="#f4ead5" stroke="#111" stroke-width="3"/>
+  <rect x="120" y="394" width="740" height="20" fill="#c1121f" stroke="#111" stroke-width="3"/>
+  <line x1="126" y1="404" x2="854" y2="404" stroke="#fff" stroke-width="4" stroke-dasharray="14 10"/>
+  <g font-size="30" fill="#c1121f" opacity=".5" text-anchor="middle" font-family="sans-serif"><text x="200" y="460">❄</text><text x="360" y="478">❄</text><text x="520" y="458">❄</text><text x="680" y="478">❄</text><text x="820" y="458">❄</text></g>
+  <g stroke="#111" stroke-width="2.5"><ellipse cx="365" cy="384" rx="46" ry="9" fill="#fff"/><circle cx="350" cy="372" r="13" fill="#f77f00"/><circle cx="376" cy="370" r="14" fill="#f77f00"/><ellipse cx="610" cy="384" rx="44" ry="9" fill="#fff"/><path data-burst="595,374,12,12,5.5,5.5,5,0" fill="#c68642"/><path data-burst="626,375,11,11,5,5,5,0" fill="#c68642"/></g>
+  <use href="#mug" transform="translate(217,316) scale(1.5)"/><g class="steam"><use href="#steam" transform="translate(223,312) scale(1.3)"/></g><circle cx="214" cy="356" r="10" fill="#fff" stroke="#111" stroke-width="2.5"/>
+  <use href="#mug" transform="translate(457,316) scale(1.5)" style="--mug:#2a9d8f"/><g class="steam" style="animation-delay:-.8s"><use href="#steam" transform="translate(463,312) scale(1.3)"/></g><circle cx="454" cy="356" r="10" fill="#fff" stroke="#111" stroke-width="2.5"/>
+  <use href="#mug" transform="translate(697,316) scale(1.5)" style="--mug:#f4a261"/><g class="steam" style="animation-delay:-1.6s"><use href="#steam" transform="translate(703,312) scale(1.3)"/></g><circle cx="762" cy="356" r="10" fill="#fff" stroke="#111" stroke-width="2.5"/>
+  <g class="bub" data-k="cap" data-at="190,12" data-fs="23" data-t="Во дворце — праздник!"></g>
+  <g class="bub" data-at="105,198" data-tail="212,246" data-fs="23" data-t="С наступающим,|братцы!"></g>
+  <g class="bub" data-at="560,112" data-tail="485,150" data-fs="23" data-t="Скоро полночь — Звезда засияет ярче всех!"></g>
+  <g class="bub" data-at="800,218" data-tail="740,240" data-fs="23" data-t="Какао —|просто сказка!"></g>
+</svg>
+
+<!-- 1C: крупный план -->
+<svg class="pn" x="1054" y="384" width="516" height="486" viewBox="0 0 516 486">
+  <rect width="516" height="486" fill="#4a2414"/>
+  <g filter="url(#blur6)" class="glowp">
+    <circle cx="60" cy="70" r="40" fill="#ffb703" opacity=".4"/><circle cx="450" cy="90" r="55" fill="#ff7b00" opacity=".35"/>
+    <circle cx="300" cy="30" r="28" fill="#ffd60a" opacity=".35"/><circle cx="470" cy="330" r="45" fill="#e63946" opacity=".35"/>
+    <circle cx="40" cy="320" r="34" fill="#c77dff" opacity=".35"/><circle cx="420" cy="220" r="22" fill="#4cc9f0" opacity=".35"/>
+  </g>
+  <g transform="translate(96,40) scale(2.2)" data-u="nc nc-arms nc-e-happy"></g>
+  <use href="#mug" transform="translate(240,300) scale(2.7)"/>
+  <g class="steam"><use href="#steam" transform="translate(252,292) scale(2.2)"/></g>
+  <circle cx="236" cy="380" r="17" fill="#fff" stroke="#111" stroke-width="3.5"/>
+  <text class="sfx sfxin" x="430" y="300" font-size="44" fill="#ffd60a" stroke-width="7" text-anchor="middle">СЁРБ!</text>
+  <g class="bub" data-at="380,90" data-tail="300,200" data-fs="25" data-t="Ммм... какао|с зефирками!"></g>
+</svg>
+</svg>
+</section>
+
+<!-- ============================ СЛАЙД 2 ============================ -->
+<section class="slide" data-title="Поход мышиной армии">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+<rect width="1600" height="900" fill="#fbf3e0"/>
+
+<!-- 2A: тёмный лес, король идёт позади армии -->
+<svg class="pn" x="30" y="30" width="760" height="840" viewBox="0 0 760 840">
+  <rect width="760" height="840" fill="url(#forestSky)"/>
+  <g data-stars="0,0,760,330,70,21"></g>
+  <circle cx="610" cy="120" r="150" fill="url(#moonGlow)"/>
+  <circle cx="610" cy="120" r="58" fill="#eef0d0" stroke="#111" stroke-width="3"/>
+  <circle cx="592" cy="104" r="11" fill="#d6d8b4"/><circle cx="628" cy="140" r="8" fill="#d6d8b4"/>
+  <g style="--tc:#151b3c;--snow:#5f6f9e">
+    <use href="#ptree" transform="translate(-40,170) scale(1.1)"/><use href="#ptree" transform="translate(60,160) scale(1.15)"/><use href="#ptree" transform="translate(160,176) scale(1)"/>
+    <use href="#ptree" transform="translate(470,170) scale(1.1)"/><use href="#ptree" transform="translate(570,160) scale(1.15)"/><use href="#ptree" transform="translate(670,176) scale(1)"/>
+  </g>
+  <path d="M0 360 Q380 320 760 360 V840 H0Z" fill="#232c5c"/>
+  <path d="M300 320 Q260 390 320 450 Q420 560 260 680 Q180 760 200 840 H640 Q600 760 650 680 Q760 540 520 440 Q440 380 440 320Z" fill="#3a4680"/>
+  <path d="M300 320 Q260 390 320 450 Q420 560 260 680 Q180 760 200 840 M440 320 Q440 380 520 440 Q760 540 650 680 Q600 760 640 840" fill="none" stroke="#8695cf" stroke-width="4"/>
+  <g style="--tc:#0c1230;--snow:#4a5a8e"><use href="#ptree" transform="translate(130,280) scale(1.2)"/><use href="#ptree" transform="translate(500,270) scale(1.25)"/></g>
+  <g class="march" style="animation-duration:.7s"><g transform="translate(300,280) scale(1.6)" style="--eye:#ff2d2d"><use href="#king-body"/><use href="#m-arms"/><use href="#m-e"/></g><use href="#scepter" transform="translate(346,454) scale(1.3)"/></g>
+  <g style="--eye:#ffd60a">
+    <g class="march"><g transform="translate(200,440)" data-u="mouse m-arms m-e m-cap"></g></g>
+    <use href="#torch" transform="translate(275,520)"/>
+    <g class="march" style="animation-delay:-.2s"><g transform="translate(310,446)" data-u="mouse m-arms m-e m-cap"></g></g>
+    <g class="march" style="animation-delay:-.1s"><g transform="translate(420,440)" data-u="mouse m-arms m-e m-shako"></g></g>
+    <line x1="495" y1="340" x2="495" y2="560" stroke="#111" stroke-width="7"/><line x1="495" y1="340" x2="495" y2="560" stroke="#7a4a26" stroke-width="4"/>
+    <g class="wave"><path d="M495 346 L594 356 L578 388 L594 420 L495 412Z" fill="#7b1e3a" stroke="#111" stroke-width="3"/><path d="M524 396 L526 370 L536 382 L544 364 L552 382 L562 370 L564 396Z" fill="#f4c542" stroke="#111" stroke-width="2"/></g>
+  </g>
+  <use href="#ptree" transform="translate(-170,330) scale(2.6)" style="--tc:#020309;--snow:#6f82b4"/>
+  <use href="#ptree" transform="translate(600,310) scale(2.6)" style="--tc:#020309;--snow:#6f82b4"/>
+  <g fill="#ffd60a" filter="url(#glow)" class="blink"><ellipse cx="50" cy="600" rx="6" ry="4"/><ellipse cx="70" cy="600" rx="6" ry="4"/><ellipse cx="700" cy="560" rx="5" ry="3.5"/><ellipse cx="717" cy="560" rx="5" ry="3.5"/></g>
+  <g style="--eye:#ffd60a">
+    <g class="march" style="animation-delay:-.3s"><g transform="translate(120,535) scale(1.25)" data-u="mouse m-arms m-e m-cap"></g></g>
+    <g class="march" style="animation-delay:-.15s"><g transform="translate(290,540) scale(1.25)" style="--coat:#24557a" data-u="mouse m-arms m-e m-cap"></g></g>
+    <use href="#torch" transform="translate(384,650)"/>
+    <g class="march" style="animation-delay:-.05s"><g transform="translate(460,535) scale(1.25)" data-u="mouse m-arms m-e m-shako"></g></g>
+    <g class="march" style="animation-delay:-.25s"><g transform="translate(30,650) scale(1.55)" data-u="mouse m-arms m-e m-cap"></g></g>
+    <g class="march" style="animation-delay:-.4s"><g transform="translate(560,646) scale(1.55)" style="--coat:#24557a" data-u="mouse m-arms m-e m-cap"></g></g>
+    <use href="#torch" transform="translate(676,800) scale(1.2)"/>
+  </g>
+  <ellipse cx="380" cy="800" rx="500" ry="70" fill="#9fb3e0" opacity=".18" filter="url(#blur14)"/>
+  <g data-snow="0,0,760,840,50,8,2.5"></g>
+  <g class="bub" data-k="cap" data-at="16,16" data-fs="26" data-t="Тем временем|в тёмном-тёмном лесу..."></g>
+  <g class="bub" data-at="270,200" data-tail="370,300" data-fs="24" data-t="Шагом марш, хвостатые!|Разнесём их городок|и испортим им Рождество!"></g>
+  <g class="bub" data-at="640,470" data-tail="500,500" data-fs="21" data-t="Хи-хи! Ни ёлок,|ни подарков!"></g>
+</svg>
+
+<!-- 2B: армия идёт к дворцу и городку -->
+<svg class="pn" x="814" y="30" width="756" height="500" viewBox="0 0 756 500">
+  <rect width="756" height="500" fill="url(#forestSky)"/>
+  <g data-stars="0,0,756,260,50,33"></g>
+  <g class="aurora"><path d="M-40 90 Q200 30 420 70 T800 40 V100 Q600 120 400 110 T-40 140Z" fill="url(#aur)" filter="url(#blur14)" opacity=".6"/></g>
+  <g data-fw="520,70,38,#ff4d6d,0"></g><g data-fw="640,50,30,#ffd60a,1"></g><g data-fw="430,60,26,#4cc9f0,1.8"></g>
+  <path d="M0 290 Q380 258 756 290 V500 H0Z" fill="#3a4a85"/>
+  <ellipse cx="530" cy="250" rx="260" ry="110" fill="url(#glowY)" opacity=".6" class="glowp"/>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(330,250) scale(.36)"/></g>
+  <g style="--wall:#ffafcc;--roof:#3a86ff"><use href="#hs" transform="translate(372,256) scale(.36)"/></g>
+  <use href="#palace" transform="translate(410,110) scale(.42)"/>
+  <g style="--wall:#caffbf;--roof:#e63946"><use href="#hs" transform="translate(660,252) scale(.36)"/></g>
+  <g style="--wall:#a0c4ff;--roof:#7b2cbf"><use href="#hs" transform="translate(702,258) scale(.36)"/></g>
+  <use href="#xtree" transform="translate(360,214) scale(.36)"/>
+  <path d="M0 330 Q220 300 380 380 Q480 440 756 420 V500 H0Z" fill="#1c2550"/>
+  <path d="M0 330 Q220 300 380 380 Q480 440 756 420" fill="none" stroke="#7d8cc4" stroke-width="4"/>
+  <path d="M0 500 Q160 430 300 368 Q380 334 452 300 L472 304 Q400 344 332 384 Q200 452 130 500Z" fill="#6d7bb3"/>
+  <g class="march"><use href="#m-backcap" transform="translate(442,300) scale(.18)"/></g>
+  <g class="march" style="animation-delay:-.1s"><use href="#m-backcap" transform="translate(412,310) scale(.22)"/></g>
+  <g class="march" style="animation-delay:-.2s"><use href="#m-backcap" transform="translate(378,322) scale(.26)"/></g>
+  <g class="march" style="animation-delay:-.3s"><use href="#m-backcap" transform="translate(340,336) scale(.31)"/></g>
+  <g class="march" style="animation-delay:-.15s"><use href="#m-backcap" transform="translate(296,352) scale(.37)"/></g>
+  <g class="march" style="animation-delay:-.25s"><use href="#m-backcap" transform="translate(248,372) scale(.44)"/></g>
+  <g class="march" style="animation-delay:-.05s"><use href="#m-backcap" transform="translate(194,396) scale(.52)"/></g>
+  <g class="march" style="animation-delay:-.35s"><use href="#m-backcap" transform="translate(134,422) scale(.6)"/></g>
+  <g class="march" style="animation-duration:.7s"><use href="#king-back" transform="translate(28,396) scale(.98)"/></g>
+  <g data-snow="0,0,756,500,35,9,2.5"></g>
+  <g class="bub" data-k="cap" data-at="14,14" data-fs="23" data-t="Мышиная армия двинулась к городку,|чтобы не оставить от праздника и следа..."></g>
+  <g class="bub" data-at="130,290" data-tail="80,400" data-fs="23" data-t="Вперёд! Сломаем|все ёлки, разобьём|все гирлянды!"></g>
+</svg>
+
+<!-- 2C: король показывает на дворец -->
+<svg class="pn" x="814" y="554" width="756" height="316" viewBox="0 0 756 316">
+  <rect width="756" height="316" fill="#3c096c"/>
+  <g data-rays="560,170,40,#5a189a"></g>
+  <g transform="translate(650,26) scale(-2.15,2.15)" style="--eye:#ff2d2d"><use href="#king-body"/><use href="#m-arm-point"/><use href="#m-e"/></g>
+  <g class="bub" data-k="shout" data-at="225,158" data-tail="430,170" data-fs="23" data-t="Разрушим их город!|Испортим Рождество!|Готовьте катапульту!"></g>
+</svg>
+</svg>
+</section>
+
+<!-- ============================ СЛАЙД 3 ============================ -->
+<section class="slide" data-title="Катапульта">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+<rect width="1600" height="900" fill="#fbf3e0"/>
+
+<!-- 3A: заряжают катапульту -->
+<svg class="pn" x="30" y="30" width="600" height="500" viewBox="0 0 600 500">
+  <rect width="600" height="500" fill="url(#night)"/>
+  <g data-stars="0,0,600,250,35,41"></g>
+  <g style="--tc:#1a2b50;--snow:#c9d6ee"><use href="#ptree" transform="translate(-10,180) scale(1)"/><use href="#ptree" transform="translate(90,200) scale(.85)"/><use href="#ptree" transform="translate(470,170) scale(1.05)"/></g>
+  <path d="M0 380 Q300 360 600 382 V500 H0Z" fill="#e8f0fa" stroke="#111" stroke-width="3"/>
+  <ellipse cx="380" cy="470" rx="200" ry="16" fill="#c9d8ee"/>
+  <g transform="translate(230,280) scale(1.25)">
+    <use href="#cat-base"/>
+    <g transform="translate(110,44) rotate(-10)"><use href="#cat-arm"/><use href="#sb" transform="translate(-128,-26) scale(2.5)"/></g>
+  </g>
+  <g class="march" style="animation-duration:.6s"><g transform="translate(-6,300) scale(1.1)" data-u="mouse m-arms-up m-e-laugh m-shako"></g></g>
+  <circle cx="120" cy="420" r="52" fill="#fff" stroke="#111" stroke-width="4"/>
+  <path d="M80 448 A44 44 0 0 0 158 452" fill="none" stroke="#a9c6e8" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(600,290) scale(-1.05,1.05)" style="--coat:#24557a" data-u="mouse m-arm-point m-e m-cap"></g>
+  <g fill="#fff" stroke="#111" stroke-width="1.5"><circle cx="190" cy="380" r="4"/><circle cx="60" cy="350" r="3"/><circle cx="180" cy="350" r="3.5"/></g>
+  <g class="bub" data-k="cap" data-at="12,12" data-fs="20" data-t="План был злой: засыпать город снарядами,|разрушить всё и испортить праздник!"></g>
+  <g class="bub" data-at="150,215" data-tail="80,320" data-fs="23" data-t="Ещё снарядик!"></g>
+  <g class="bub" data-k="shout" data-at="430,160" data-tail="530,300" data-fs="28" data-t="Заряжай!"></g>
+</svg>
+
+<!-- 3B: бомбят город -->
+<svg class="pn" x="654" y="30" width="916" height="500" viewBox="0 0 916 500">
+  <rect width="916" height="500" fill="url(#warSky)"/>
+  <g data-stars="0,0,916,240,50,51"></g>
+  <ellipse cx="700" cy="300" rx="300" ry="150" fill="url(#glowY)" opacity=".45" class="glowp"/>
+  <use href="#palace" transform="translate(560,150) scale(.55)"/>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(470,322) scale(.62)"/></g>
+  <g style="--wall:#caffbf;--roof:#e63946"><use href="#hs" transform="translate(858,326) scale(.62)"/></g>
+  <path d="M0 400 Q458 380 916 400 V500 H0Z" fill="#e8f0fa" stroke="#111" stroke-width="3"/>
+  <path d="M186 217 Q430 -90 725 285" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 12" opacity=".5"/>
+  <path d="M-40 70 Q330 -60 520 352" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 12" opacity=".35"/>
+  <path d="M-40 140 Q600 -100 890 352" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 12" opacity=".35"/>
+  <g transform="translate(20,290)">
+    <use href="#cat-base"/>
+    <g transform="translate(110,44)">
+      <g transform="rotate(-10)">
+        <animateTransform attributeName="transform" type="rotate" values="-10;105;105;-10;-10" keyTimes="0;.08;.4;.6;1" dur="3s" repeatCount="indefinite" begin="indefinite"/>
+        <use href="#cat-arm"/>
+        <g><use href="#sb" transform="translate(-128,-26) scale(2.5)"/><animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;.08;.09;.6;.61;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+      </g>
+    </g>
+  </g>
+  <g opacity="0"><use href="#sb" transform="scale(2.6)"/>
+    <animateMotion path="M186 217 Q430 -90 725 285" keyPoints="0;0;1;1" keyTimes="0;.08;.55;1" calcMode="linear" dur="3s" repeatCount="indefinite" begin="indefinite"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.079;.08;.55;.551;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g opacity="0"><use href="#sb" transform="scale(2.2)"/>
+    <animateMotion path="M-40 70 Q330 -60 520 352" keyPoints="0;0;1;1" keyTimes="0;.3;.8;1" calcMode="linear" dur="3s" repeatCount="indefinite" begin="indefinite"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.299;.3;.8;.801;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g opacity="0"><use href="#sb" transform="scale(2.2)"/>
+    <animateMotion path="M-40 140 Q600 -100 890 352" keyPoints="0;0;1;1" keyTimes="0;.5;.95;1" calcMode="linear" dur="3s" repeatCount="indefinite" begin="indefinite"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.499;.5;.95;.951;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g opacity="0"><path data-burst="725,285,70,60,36,30,13,5" fill="#fff" stroke="#111" stroke-width="4"/><text class="sfx" x="725" y="205" font-size="56" fill="#ffd60a" stroke-width="9" text-anchor="middle">БАБАХ!</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.55;.56;.85;.95;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g opacity="0"><path data-burst="520,352,50,42,26,22,11,8" fill="#fff" stroke="#111" stroke-width="3.5"/><text class="sfx" x="520" y="300" font-size="40" fill="#4cc9f0" stroke-width="8" text-anchor="middle">БУМ!</text>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.8;.81;.97;.99;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g opacity="0"><path data-burst="888,352,48,40,24,20,11,3" fill="#fff" stroke="#111" stroke-width="3.5"/>
+    <animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;.15;.25;.95;.96;1" dur="3s" repeatCount="indefinite" begin="indefinite"/></g>
+  <g class="march" style="animation-duration:.35s"><g transform="translate(250,328) scale(.72)" data-u="mouse m-arms-up m-e-laugh m-cap"></g></g>
+  <g class="march" style="animation-duration:.4s;animation-delay:-.2s"><g transform="translate(320,336) scale(.66)" style="--coat:#24557a" data-u="mouse m-arms-up m-e-laugh m-shako"></g></g>
+  <g data-snow="0,0,916,500,30,13,2.5"></g>
+  <g class="bub" data-k="cap" data-at="14,14" data-fs="25" data-t="...и начали бомбить город!"></g>
+  <g class="bub" data-k="shout" data-at="330,250" data-tail="300,335" data-fs="26" data-t="Пли-и-и!"></g>
+</svg>
+
+<!-- 3C: снежок влетает во дворец -->
+<svg class="pn" x="30" y="554" width="1540" height="316" viewBox="0 0 1540 316">
+  <rect width="1540" height="316" fill="#ffd166"/>
+  <g data-rays="800,165,48,#ffad33"></g>
+  <path d="M20 316 V80 A90 90 0 0 1 200 80 V316Z" fill="#5a3218" stroke="#111" stroke-width="4"/>
+  <path d="M36 300 V84 A74 74 0 0 1 184 84 V300Z" fill="url(#night)"/>
+  <g data-snow="36,10,148,290,25,61,3"></g>
+  <path d="M110 150 L70 90 L50 100 M110 150 L160 80 M110 150 L180 190 M110 150 L60 230 L40 250 M110 150 L130 250" fill="none" stroke="#fff" stroke-width="3"/>
+  <path data-burst="110,150,70,62,38,32,12,4" fill="#fff" stroke="#111" stroke-width="3.5" opacity=".9"/>
+  <path d="M130 316 Q170 230 250 250 Q320 236 360 316Z" fill="#fff" stroke="#111" stroke-width="3"/>
+  <g class="shake"><circle cx="270" cy="220" r="62" fill="#fff" stroke="#111" stroke-width="4"/><path d="M225 250 A55 55 0 0 0 320 258" fill="none" stroke="#a9c6e8" stroke-width="8" stroke-linecap="round"/></g>
+  <g transform="translate(600,60) rotate(-35) scale(1.4)"><use href="#mug"/></g>
+  <g transform="translate(1040,50) rotate(40) scale(1.4)" style="--mug:#2a9d8f"><use href="#mug"/></g>
+  <g transform="translate(1500,205) rotate(120) scale(1.3)" style="--mug:#f4a261"><use href="#mug"/></g>
+  <g fill="#6b3a1f" stroke="#111" stroke-width="1.5"><circle cx="640" cy="34" r="7"/><circle cx="662" cy="56" r="5"/><circle cx="1066" cy="34" r="6"/><circle cx="1088" cy="18" r="4"/><circle cx="1460" cy="240" r="6"/></g>
+  <g class="shake"><g transform="translate(400,46) rotate(-8 60 135) scale(1.18)" data-u="nc nc-arms-panic nc-e-scared"></g></g>
+  <g class="shake" style="animation-delay:-.1s"><g transform="translate(780,36) scale(1.18)" style="--coat:#1d6e45" data-u="nc nc-arms-panic nc-e-scared"></g></g>
+  <g class="shake" style="animation-delay:-.2s"><g transform="translate(1130,46) rotate(8 60 135) scale(1.18)" style="--coat:#264c9e" data-u="nc nc-arms-panic nc-e-scared"></g></g>
+  <g fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M388 110 q-12 15 0 30 M372 104 q-16 20 0 42"/><path d="M930 92 q12 15 0 30 M946 86 q16 20 0 42"/><path d="M1290 120 q12 15 0 30 M1306 114 q16 20 0 42"/></g>
+  <text class="sfx sfxin" x="250" y="60" font-size="50" fill="#fff" stroke-width="8" text-anchor="middle">ДЗЫНЬ!!</text>
+  <g class="bub" data-k="shout" data-at="625,210" data-tail="500,160" data-fs="30" data-t="А-А-А-А!!"></g>
+  <g class="bub" data-k="shout" data-at="1000,215" data-tail="880,180" data-fs="26" data-t="Что это|было?!"></g>
+  <g class="bub" data-k="shout" data-at="1385,100" data-tail="1230,150" data-fs="27" data-t="Нас|атакуют!!"></g>
+</svg>
+</svg>
+</section>
+
+<!-- ============================ СЛАЙД 4 ============================ -->
+<section class="slide" data-title="Снежная битва">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+<rect width="1600" height="900" fill="#fbf3e0"/>
+
+<!-- 4A: щелкунчики выходят из ворот -->
+<svg class="pn" x="30" y="30" width="500" height="840" viewBox="0 0 500 840">
+  <rect width="500" height="840" fill="#fbe3ec"/>
+  <path d="M0 40 H500 M0 120 H500 M0 200 H500" stroke="#f3c4d6" stroke-width="3"/>
+  <g data-win="40,40,44,96;130,40,44,96;326,40,44,96;416,40,44,96"></g>
+  <path d="M0 0 H500 V14 Q460 30 420 16 Q380 30 340 16 Q300 30 260 16 Q220 30 180 16 Q140 30 100 16 Q60 30 20 16 Q10 22 0 16Z" fill="#fff" stroke="#111" stroke-width="3"/>
+  <path d="M0 170 Q125 210 250 170 Q375 210 500 170" fill="none" stroke="#1f5e2e" stroke-width="10" data-lights="12"/>
+  <path d="M60 840 V420 A190 190 0 0 1 440 420 V840Z" fill="#e0b13a" stroke="#111" stroke-width="5"/>
+  <path d="M80 840 V420 A170 170 0 0 1 420 420 V840Z" fill="url(#gateLight)" stroke="#111" stroke-width="4"/>
+  <polygon points="0,300 80,340 80,840 0,840" fill="#7a3b1e" stroke="#111" stroke-width="4"/>
+  <polygon points="500,300 420,340 420,840 500,840" fill="#7a3b1e" stroke="#111" stroke-width="4"/>
+  <g fill="#e0b13a" stroke="#111" stroke-width="1.5"><circle cx="40" cy="450" r="5"/><circle cx="40" cy="600" r="5"/><circle cx="460" cy="450" r="5"/><circle cx="460" cy="600" r="5"/></g>
+  <circle cx="250" cy="215" r="22" fill="none" stroke="#111" stroke-width="14"/><circle cx="250" cy="215" r="22" fill="none" stroke="#2d6a4f" stroke-width="9"/>
+  <path d="M240 236 L250 226 L260 236 L250 246Z" fill="#e63946" stroke="#111" stroke-width="2"/>
+  <g class="march" style="animation-delay:-.2s"><g transform="translate(92,440) scale(1.25)" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <g class="march" style="animation-delay:-.1s"><g transform="translate(284,440) scale(1.25)" style="--coat:#264c9e" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <path d="M0 800 Q250 780 500 800 V840 H0Z" fill="#fff" stroke="#111" stroke-width="3"/>
+  <g class="march"><g transform="translate(166,450) scale(1.68)" style="--coat:#1d6e45" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <g data-snow="0,0,500,840,30,17,2.5"></g>
+  <g class="bub" data-k="cap" data-at="14,250" data-fs="23" data-t="Щелкунчики|выбежали на улицу!"></g>
+  <g class="bub" data-at="395,350" data-tail="300,452" data-fs="25" data-t="За мной,|братцы!"></g>
+</svg>
+
+<!-- 4B: лицом к лицу -->
+<svg class="pn" x="554" y="30" width="1016" height="300" viewBox="0 0 1016 300">
+  <rect width="1016" height="300" fill="url(#night)"/>
+  <g data-stars="0,0,1016,150,40,91"></g>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(40,120) scale(.75)"/></g>
+  <g style="--wall:#a0c4ff;--roof:#e63946"><use href="#hs" transform="translate(150,126) scale(.7)"/></g>
+  <use href="#xtree" transform="translate(456,72) scale(.9)"/>
+  <g style="--wall:#ffafcc;--roof:#3a86ff"><use href="#hs" transform="translate(800,120) scale(.75)"/></g>
+  <g style="--wall:#caffbf;--roof:#7b2cbf"><use href="#hs" transform="translate(910,126) scale(.7)"/></g>
+  <path d="M0 236 Q508 222 1016 236 V300 H0Z" fill="#eef4ff" stroke="#111" stroke-width="3"/>
+  <g stroke="#ffd60a" stroke-width="4" stroke-linecap="round" class="blink"><path d="M380 180 H440 M380 200 H450 M380 220 H430 M640 180 H580 M640 200 H570 M640 220 H590"/></g>
+  <g transform="translate(40,110) scale(.76)" data-u="nc nc-arms nc-e-angry"></g>
+  <g transform="translate(130,104) scale(.78)" style="--coat:#1d6e45" data-u="nc nc-arms nc-e-angry"></g>
+  <g transform="translate(222,110) scale(.76)" style="--coat:#264c9e" data-u="nc nc-arms nc-e-angry"></g>
+  <g transform="translate(980,92) scale(-1.22,1.22)" style="--eye:#ff2d2d"><use href="#king-body"/><use href="#m-arm-point"/><use href="#m-e"/></g>
+  <g transform="translate(790,160) scale(-.88,.88)" data-u="mouse m-arms m-e m-cap"></g>
+  <g transform="translate(700,166) scale(-.85,.85)" style="--coat:#24557a" data-u="mouse m-arms m-e m-cap"></g>
+  <g class="bub" data-at="480,232" data-tail="340,200" data-fs="22" data-t="Ах вот вы кто!|Рождество не отдадим!"></g>
+  <g class="bub" data-k="shout" data-at="720,78" data-tail="870,130" data-fs="19" data-t="Сдавайтесь, деревяшки!|От вашего праздника|ничего не останется!"></g>
+</svg>
+
+<!-- 4C: битва -->
+<svg class="pn" x="554" y="354" width="1016" height="516" viewBox="0 0 1016 516">
+  <rect width="1016" height="516" fill="url(#night)"/>
+  <g data-stars="0,0,1016,200,50,71"></g>
+  <g data-fw="160,60,30,#ffd60a,.2"></g><g data-fw="880,50,34,#ff4d6d,1.3"></g>
+  <ellipse cx="508" cy="200" rx="330" ry="140" fill="url(#glowY)" opacity=".4"/>
+  <use href="#palace" transform="translate(358,30) scale(.5)"/>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(150,168) scale(.6)"/></g>
+  <g style="--wall:#ffafcc;--roof:#3a86ff"><use href="#hs" transform="translate(740,170) scale(.6)"/></g>
+  <path d="M0 250 Q508 228 1016 252 V516 H0Z" fill="#eef4ff" stroke="#111" stroke-width="3"/>
+  <g fill="#cfdcf0"><ellipse cx="200" cy="480" rx="160" ry="14"/><ellipse cx="780" cy="500" rx="170" ry="12"/></g>
+  <g class="march" style="animation-duration:.5s"><g transform="translate(20,240)" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <g class="march" style="animation-duration:.55s;animation-delay:-.2s"><g transform="translate(268,250) scale(.95)" style="--coat:#264c9e" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <g class="march" style="animation-duration:.6s;animation-delay:-.3s"><g transform="translate(140,272) scale(1.06)" style="--coat:#1d6e45" data-u="nc nc-arm-throw nc-e-angry"></g></g>
+  <g transform="translate(1000,238) scale(-1.35,1.35)" style="--eye:#ff2d2d"><use href="#king-body"/><use href="#m-arm-point"/><use href="#m-e"/></g>
+  <g class="march" style="animation-duration:.5s"><g transform="translate(880,330) scale(-1,1)" data-u="mouse m-arm-throw m-e m-shako"></g></g>
+  <g class="march" style="animation-duration:.55s;animation-delay:-.2s"><g transform="translate(760,360) scale(-.95,.95)" style="--coat:#24557a" data-u="mouse m-arm-throw m-e m-cap"></g></g>
+  <g class="march" style="animation-duration:.6s;animation-delay:-.1s"><g transform="translate(1012,372) scale(-.95,.95)" data-u="mouse m-arm-throw m-e m-cap"></g></g>
+  <g data-shot="150,300,820,380,1.5,2"></g>
+  <g data-shot="300,320,940,300,1.9,1.8"></g>
+  <g data-shot="820,380,120,320,1.7,2"></g>
+  <g data-shot="700,410,260,330,2.1,1.8"></g>
+  <g data-shot="900,340,360,300,1.3,1.6"></g>
+  <path data-burst="815,390,34,30,18,16,11,4" fill="#fff" stroke="#111" stroke-width="3"/>
+  <path data-burst="200,440,30,26,16,14,10,6" fill="#fff" stroke="#111" stroke-width="3"/>
+  <g data-snow="0,0,1016,516,40,13,2.5"></g>
+  <text class="sfx sfxin" x="520" y="340" font-size="52" fill="#4cc9f0" stroke-width="9" text-anchor="middle">ВЖУХ!</text>
+  <text class="sfx sfxin" x="610" y="470" font-size="60" fill="#ffd60a" stroke-width="10" text-anchor="middle">БАМ!</text>
+  <g class="bub" data-k="cap" data-at="16,16" data-fs="26" data-t="И началась великая снежная битва!"></g>
+  <g class="bub" data-k="shout" data-at="170,150" data-tail="120,250" data-fs="27" data-t="За Рождество!|ПОЛУЧАЙ!"></g>
+  <g class="bub" data-k="shout" data-at="800,150" data-tail="920,250" data-fs="24" data-t="В атаку,|хвостатые!"></g>
+</svg>
+</svg>
+</section>
+
+<!-- ============================ СЛАЙД 5 ============================ -->
+<section class="slide" data-title="Тишина">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+<rect width="1600" height="900" fill="#fbf3e0"/>
+
+<!-- 5A: БУМ -->
+<svg class="pn" x="30" y="30" width="500" height="420" viewBox="0 0 500 420">
+  <rect width="500" height="420" fill="#a8d8ff"/>
+  <g data-rays="215,250,40,#e3f3ff"></g>
+  <g class="shake"><g transform="translate(100,18) scale(3)" data-u="nc nc-arms nc-e-scared"></g></g>
+  <g stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M500 50 L330 190 M500 110 L350 218 M470 0 L318 160"/></g>
+  <path data-burst="205,248,112,98,66,58,14,7" fill="#fff" stroke="#111" stroke-width="6"/>
+  <g fill="#fff" stroke="#111" stroke-width="3"><circle cx="70" cy="150" r="14"/><circle cx="372" cy="338" r="12"/><circle cx="60" cy="330" r="10"/><circle cx="345" cy="120" r="9"/><circle cx="40" cy="240" r="7"/></g>
+  <g class="twinkle"><path data-burst="400,300,16,16,7,7,5,0" fill="#ffd60a" stroke="#111" stroke-width="2.5"/></g>
+  <g class="twinkle"><path data-burst="70,80,13,13,6,6,5,0" fill="#ffd60a" stroke="#111" stroke-width="2.5"/></g>
+  <text class="sfx sfxin" x="330" y="102" font-size="92" fill="#ff4d4d" stroke-width="11" text-anchor="middle">БУМ!!</text>
+</svg>
+
+<!-- 5B: без чувств, мыши убегают -->
+<svg class="pn" x="554" y="30" width="1016" height="420" viewBox="0 0 1016 420">
+  <rect width="1016" height="420" fill="url(#night)"/>
+  <g data-stars="0,0,1016,250,60,81"></g>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f"><use href="#hs" transform="translate(30,190) scale(.8)"/></g>
+  <g style="--wall:#a0c4ff;--roof:#e63946"><use href="#hs" transform="translate(140,196) scale(.75)"/></g>
+  <use href="#xtree" transform="translate(560,120) scale(.95)"/>
+  <path d="M0 300 Q500 270 1016 300 V420 H0Z" fill="#eaf2fb" stroke="#111" stroke-width="3"/>
+  <g class="run">
+    <g transform="translate(640,214) scale(.55)" data-u="mouse m-arms-up m-e-laugh m-shako"></g>
+    <g transform="translate(705,222) scale(.5)" style="--coat:#24557a" data-u="mouse m-arms-up m-e-laugh m-cap"></g>
+    <g transform="translate(770,196) scale(.68)"><use href="#king-body"/><use href="#m-arms-up"/><use href="#m-e-laugh"/></g>
+    <circle cx="804" cy="168" r="70" fill="url(#glowY)" class="glowp"/>
+    <g class="twinkle"><path data-burst="804,168,34,34,14,14,5,0" fill="#ffd60a" stroke="#111" stroke-width="2.5"/></g>
+    <g class="sfx" font-size="22" fill="#fff" stroke-width="5"><text x="630" y="200" transform="rotate(-8 630 200)">ХА-ХА!</text><text x="760" y="186" transform="rotate(6 760 186)">ХИ-ХИ!</text></g>
+  </g>
+  <g transform="translate(300,388) rotate(-90) scale(1.3)" data-u="nc nc-arms nc-e-x"></g>
+  <path d="M240 422 Q300 356 380 380 Q430 350 500 378 Q560 348 640 384 Q680 372 720 422Z" fill="#fff" stroke="#111" stroke-width="3"/>
+  <use href="#sb" transform="translate(170,335) scale(1.6)"/><use href="#sb" transform="translate(740,330) scale(1.3)"/><use href="#sb" transform="translate(110,385) scale(1.2)"/>
+  <g transform="translate(400,240) scale(1,.38)"><g class="spin">
+    <path data-burst="62,0,15,15,6.5,6.5,5,0" fill="#ffd60a" stroke="#111" stroke-width="2"/>
+    <path data-burst="-62,0,15,15,6.5,6.5,5,0" fill="#ffd60a" stroke="#111" stroke-width="2"/>
+    <path data-burst="0,62,15,15,6.5,6.5,5,0" fill="#ffd60a" stroke="#111" stroke-width="2"/>
+    <path data-burst="0,-62,15,15,6.5,6.5,5,0" fill="#ffd60a" stroke="#111" stroke-width="2"/>
+  </g></g>
+  <g class="bub" data-k="cap" data-at="14,14" data-fs="22" data-t="Пока Щелкунчик лежал без чувств, мыши|разгромили город и утащили Звезду!"></g>
+  <g class="bub" data-at="470,130" data-tail="420,280" data-fs="24" data-t="Ох... ёлочки-|иголочки..."></g>
+</svg>
+
+<!-- 5C: рассвет, никого нет -->
+<svg class="pn" x="30" y="474" width="1540" height="396" viewBox="0 0 1540 396">
+  <rect width="1540" height="396" fill="url(#dawn)"/>
+  <g class="rise"><circle cx="1240" cy="250" r="170" fill="url(#sunGlow)"/><circle cx="1240" cy="250" r="62" fill="#ffe1a8"/></g>
+  <use href="#palace" transform="translate(1060,104) scale(.36)" style="--gate:#5a2a12;--staro:0;--win:#3b3456"/>
+  <g fill="#fff" stroke="#111" stroke-width="2"><path data-burst="1140,170,22,18,12,10,9,3"/><path data-burst="1215,215,18,15,10,8,9,5"/><path data-burst="1175,130,14,12,8,7,8,7"/></g>
+  <g style="--wall:#ffd6a5;--roof:#2a9d8f;--win:#3b3456"><use href="#hs" transform="translate(940,206) scale(.45) rotate(-4 60 132)"/></g>
+  <g style="--wall:#ffafcc;--roof:#3a86ff;--win:#3b3456"><use href="#hs" transform="translate(1300,210) scale(.45) rotate(5 60 132)"/></g>
+  <g style="--wall:#caffbf;--roof:#7b2cbf;--win:#3b3456"><use href="#hs" transform="translate(1400,222) scale(.38)"/></g>
+  <g fill="#fff" stroke="#111" stroke-width="2.5"><path d="M936 270 Q956 252 978 262 Q996 250 1012 270Z"/><path d="M1296 272 Q1318 254 1340 264 Q1360 252 1376 272Z"/></g>
+  <g style="--tc:#4a3a6b;--snow:#f7d9e8">
+    <use href="#ptree" transform="translate(-20,150) scale(.6)"/><use href="#ptree" transform="translate(90,140) scale(.65)"/><use href="#ptree" transform="translate(760,150) scale(.6)"/>
+    <use href="#ptree" transform="translate(860,142) scale(.65)"/><use href="#ptree" transform="translate(1420,150) scale(.6)"/><use href="#ptree" transform="translate(1480,140) scale(.65)"/>
+  </g>
+  <path d="M0 262 Q770 240 1540 262 V396 H0Z" fill="#f7eef5" stroke="#111" stroke-width="3"/>
+  <g fill="#ddd6ee"><ellipse cx="1000" cy="350" rx="180" ry="12"/><ellipse cx="200" cy="310" rx="130" ry="10"/></g>
+  <g data-steps="760,340,1530,286,22"></g>
+  <use href="#xtree" transform="translate(820,300) rotate(-78) scale(.6)"/>
+  <g stroke="#111" stroke-width="1.5"><circle cx="905" cy="322" r="5" fill="#e63946"/><circle cx="930" cy="330" r="4" fill="#4cc9f0"/><circle cx="880" cy="334" r="4.5" fill="#f4c542"/></g>
+  <use href="#snowman" transform="translate(1150,318) rotate(70) scale(.6)"/>
+  <path d="M960 262 Q1050 300 1120 270" fill="none" stroke="#1a1a1a" stroke-width="2"/><g stroke="#111" stroke-width="1.5"><circle cx="985" cy="276" r="4" fill="#ff4d6d"/><circle cx="1015" cy="286" r="4" fill="#3b3456"/><circle cx="1050" cy="288" r="4" fill="#ffd60a"/><circle cx="1085" cy="282" r="4" fill="#3b3456"/></g>
+  <use href="#sb" transform="translate(820,352) scale(1.4)"/><use href="#sb" transform="translate(300,366) scale(1.6)"/><use href="#sb" transform="translate(1010,372) scale(1.2)"/>
+  <line x1="1185" y1="290" x2="1200" y2="352" stroke="#111" stroke-width="7" stroke-linecap="round"/><line x1="1185" y1="290" x2="1200" y2="352" stroke="#7a4a26" stroke-width="4"/>
+  <g class="wave"><path d="M1185 292 L1240 294 L1228 310 L1246 322 L1190 318Z" fill="#7b1e3a" stroke="#111" stroke-width="2.5"/></g>
+  <g transform="translate(520,108) scale(1.1)" data-u="nc nc-arm-up nc-e-confused"></g>
+  <path d="M386 400 C416 292 490 284 582 284 C680 284 752 292 784 400Z" fill="#fff" stroke="#111" stroke-width="3"/>
+  <g class="sfx twinkle" fill="#fff" stroke-width="7" text-anchor="middle"><text x="672" y="130" font-size="64" transform="rotate(12 672 110)">?</text><text x="715" y="172" font-size="40" transform="rotate(-10 715 160)">?</text></g>
+  <g class="bub" data-k="cap" data-at="16,16" data-fs="25" data-t="Прошло неизвестно сколько времени..."></g>
+  <g class="bub" data-at="300,140" data-tail="565,215" data-fs="26" data-t="Эй?.. Где все?..|Что стало|с нашим городом?!"></g>
+  <g class="bub" data-k="cap" data-at="1110,14" data-fs="22" data-t="Рождество под угрозой!|Спаси праздник в игре|«Щелкунчик: Снежный фронт»"></g>
+</svg>
+</svg>
+</section>
+
+</div>
+
+<canvas id="snow"></canvas>
+<button id="skip" title="Esc">%%SKIP%% ✕</button><button id="done">%%EXIT%% ›</button>
+<button class="nav" id="prev" aria-label="Назад">‹</button>
+<button class="nav" id="next" aria-label="Вперёд">›</button>
+<div id="bar"><div id="dots"></div><span id="label"></span><button class="small" id="replay" title="Показать слайд заново (R)">↻</button><button class="small" id="fs" title="Полный экран (F)">⛶</button></div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const nums=s=>s.split(',').map(Number);
+function rng(seed){let s=(seed*9301+49297)%233280||1;return()=>(s=(s*9301+49297)%233280)/233280}
+
+document.querySelectorAll('[data-u]').forEach(g=>g.dataset.u.split(' ').forEach(id=>el('use',{href:'#'+id},g)));
+
+function burst(cx,cy,ox,oy,ix,iy,n,seed){const r=seed?rng(seed):()=>.5;let d='';for(let i=0;i<n*2;i++){const a=Math.PI*i/n-Math.PI/2,o=i%2==0,j=seed?(o?.82+r()*.36:.9+r()*.2):1;const x=cx+Math.cos(a)*(o?ox:ix)*j,y=cy+Math.sin(a)*(o?oy:iy)*j;d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}return d+'Z'}
+document.querySelectorAll('[data-burst]').forEach(p=>{const [cx,cy,ox,oy,ix,iy,n,s]=nums(p.dataset.burst);p.setAttribute('d',burst(cx,cy,ox,oy,ix,iy,n,s))});
+document.querySelectorAll('[data-snow]').forEach(g=>{const [x,y,w,h,n,s,rm=4]=nums(g.dataset.snow),r=rng(s);for(let i=0;i<n;i++)el('circle',{cx:x+r()*w,cy:y+r()*h,r:.8+r()*rm,fill:'#fff',opacity:(.45+r()*.5).toFixed(2)},g)});
+document.querySelectorAll('[data-stars]').forEach(g=>{const [x,y,w,h,n,s]=nums(g.dataset.stars),r=rng(s);for(let i=0;i<n;i++){const c=el('circle',{cx:x+r()*w,cy:y+r()*h,r:.6+r()*1.6,fill:'#fffbe0'},g);if(r()<.35){c.classList.add('glint');c.style.animationDelay=(-r()*3.5)+'s'}}});
+document.querySelectorAll('[data-rays]').forEach(g=>{const p=g.dataset.rays.split(','),[cx,cy,n]=p.map(Number),col=p[3];for(let i=0;i<n;i+=2){const a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n,R=3000;el('polygon',{points:`${cx},${cy} ${cx+Math.cos(a)*R},${cy+Math.sin(a)*R} ${cx+Math.cos(b)*R},${cy+Math.sin(b)*R}`,fill:col},g)}});
+const COLS=['#ff4d6d','#ffd60a','#4cc9f0','#80ed99','#c77dff'];
+document.querySelectorAll('[data-lights]').forEach(p=>{const n=+p.dataset.lights,L=p.getTotalLength();const g=el('g');p.after(g);for(let i=0;i<n;i++){const pt=p.getPointAtLength(L*(i+.5)/n);const lr=+(p.dataset.lr||7);const c=el('circle',{cx:pt.x,cy:pt.y+lr,r:lr,fill:COLS[i%4],stroke:'#111','stroke-width':2},g);c.classList.add('blink');c.style.animationDelay=(-(i%3)*.43)+'s'}});
+document.querySelectorAll('[data-bulbs]').forEach(g=>{const [x1,y1,x2,y2,n]=nums(g.dataset.bulbs);for(let i=0;i<n;i++){const t=(i+.5)/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t+Math.sin(t*Math.PI*6)*5;const c=el('circle',{cx:x,cy:y,r:5,fill:COLS[i%5],'stroke-width':1.5},g);c.classList.add('blink');c.style.animationDelay=(-(i%3)*.43)+'s'}});
+document.querySelectorAll('[data-cren]').forEach(g=>{const p=g.dataset.cren.split(','),[x,y,w,h,st]=p.map(Number);for(let cx=x;cx<x+w;cx+=st*2)el('rect',{x:cx,y,width:Math.min(st,x+w-cx),height:h+2,fill:p[5]},g)});
+document.querySelectorAll('[data-win]').forEach(g=>g.dataset.win.split(';').forEach(s=>{const [x,y,w,h]=nums(s),r=w/2;el('path',{d:`M${x} ${y+h} V${y+r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h}Z`,fill:'var(--win,#ffd166)',class:'flick',style:`animation-delay:${-(x%7)*.4}s`},g);el('path',{d:`M${x+r} ${y+3} V${y+h} M${x} ${y+h*.58} H${x+w}`,stroke:'#1a1a1a','stroke-width':2.5,fill:'none'},g);el('rect',{x:x-4,y:y+h-2,width:w+8,height:6,rx:3,fill:'#fff'},g)}));
+document.querySelectorAll('[data-fw]').forEach(g=>{const p=g.dataset.fw.split(','),[x,y,r]=p.map(Number),col=p[3],d=+p[4];const f=el('g',{class:'fw',style:`animation-delay:${d}s`},g);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;el('line',{x1:x+Math.cos(a)*r*.3,y1:y+Math.sin(a)*r*.3,x2:x+Math.cos(a)*r*.9,y2:y+Math.sin(a)*r*.9,stroke:col,'stroke-width':3,'stroke-linecap':'round'},f);el('circle',{cx:x+Math.cos(a)*r,cy:y+Math.sin(a)*r,r:3,fill:'#fff'},f)}el('circle',{cx:x,cy:y,r:r*.18,fill:col},f)});
+document.querySelectorAll('[data-steps]').forEach(g=>{const [x1,y1,x2,y2,n]=nums(g.dataset.steps);for(let i=0;i<n;i++){const t=i/(n-1),x=x1+(x2-x1)*t,y=y1+(y2-y1)*t+(i%2?-7:7);el('ellipse',{cx:x,cy:y,rx:6,ry:3.4,fill:'#cfc6e6'},g)}});
+document.querySelectorAll('[data-shot]').forEach(g=>{const [x1,y1,x2,y2,dur,s]=nums(g.dataset.shot);const inner=el('g',{opacity:0},g);
+  for(let k=0;k<3;k++){const yy=(k-1)*7*s;el('line',{x1:-14*s,y1:yy,x2:-(48+k*14)*s,y2:yy,stroke:'#fff','stroke-width':3.5,'stroke-linecap':'round',opacity:.85},inner)}
+  el('use',{href:'#sb',transform:`scale(${s})`},inner);
+  el('animateMotion',{path:`M${x1} ${y1} L${x2} ${y2}`,dur:dur+'s',repeatCount:'indefinite',rotate:'auto',begin:'indefinite'},inner);
+  el('animate',{attributeName:'opacity',values:'0;1;1;0',keyTimes:'0;.08;.88;1',dur:dur+'s',repeatCount:'indefinite',begin:'indefinite'},inner)});
+
+document.querySelectorAll('svg.pn').forEach(pn=>{
+  const [x,y,w,h]=['x','y','width','height'].map(a=>+pn.getAttribute(a));const vb=pn.viewBox.baseVal;
+  el('rect',{width:vb.width,height:vb.height,fill:'url(#dots)',opacity:.06,'pointer-events':'none'},pn);
+  const wrap=el('g',{class:'pw'});pn.before(wrap);wrap.appendChild(pn);
+  el('rect',{x,y,width:w,height:h,fill:'none',stroke:'#111','stroke-width':7},wrap);
+});
+
+function tail(cx,cy,tx,ty,bw){const dx=tx-cx,dy=ty-cy,L=Math.hypot(dx,dy)||1,px=-dy/L*bw,py=dx/L*bw;return `${cx+px},${cy+py} ${tx},${ty} ${cx-px},${cy-py}`}
+function renderBubbles(){
+  document.querySelectorAll('g.bub').forEach(g=>{
+    g.innerHTML='';
+    const lines=g.dataset.t.split('|'),k=g.dataset.k||'speech',fs=+(g.dataset.fs||26),lh=fs*1.15;
+    const [ax,ay]=nums(g.dataset.at);const cap=k==='cap';
+    const txt=el('text',{'font-size':fs,'text-anchor':cap?'start':'middle',fill:'#111'},g);
+    if(k==='shout'){txt.setAttribute('font-weight','700');txt.setAttribute('fill','#b5001f')}
+    lines.forEach((l,i)=>{const t=el('tspan',{x:0,dy:i?lh:0},txt);t.textContent=l});
+    const tw=txt.getBBox().width,th=lines.length*lh;const ins=e=>{g.insertBefore(e,txt);return e};let tx0,ty0;
+    if(cap){const w=tw+30,h=th+22;
+      ins(el('rect',{x:ax+5,y:ay+5,width:w,height:h,fill:'#000',opacity:.3}));
+      ins(el('rect',{x:ax,y:ay,width:w,height:h,fill:'#ffe066',stroke:'#111','stroke-width':3.5}));tx0=ax+15;ty0=ay+11;
+    }else{const tl=g.dataset.tail?nums(g.dataset.tail):null;
+      if(k==='shout'){const a=1.45*tw/2+16,b=1.45*th/2+14,d=burst(ax,ay,a*1.3,b*1.32,a,b,16,3);
+        if(tl)ins(el('polygon',{points:tail(ax,ay,tl[0],tl[1],18),fill:'#fffbe6',stroke:'#111','stroke-width':4}));
+        ins(el('path',{d,fill:'#000',opacity:.28,transform:'translate(5,5)'}));
+        ins(el('path',{d,fill:'#fffbe6',stroke:'#111','stroke-width':4}));
+        if(tl)ins(el('polygon',{points:tail(ax,ay,tl[0],tl[1],16),fill:'#fffbe6'}));
+      }else{const w=tw+46,h=th+28,rx=Math.min(h/2,30);
+        if(tl)ins(el('polygon',{points:tail(ax,ay,tl[0],tl[1],15),fill:'#fff',stroke:'#111','stroke-width':3.5,'stroke-linejoin':'round'}));
+        ins(el('rect',{x:ax-w/2+5,y:ay-h/2+5,width:w,height:h,rx,fill:'#000',opacity:.25}));
+        ins(el('rect',{x:ax-w/2,y:ay-h/2,width:w,height:h,rx,fill:'#fff',stroke:'#111','stroke-width':3.5}));
+        if(tl)ins(el('polygon',{points:tail(ax,ay,tl[0],tl[1],12.5),fill:'#fff'}));}
+      tx0=ax;ty0=ay-th/2;}
+    [...txt.children].forEach((t,i)=>{t.setAttribute('x',tx0);if(!i)t.setAttribute('y',ty0+fs*.86)});
+  });
+}
+renderBubbles();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderBubbles);
+
+const track=document.getElementById('track'),slides=[...document.querySelectorAll('.slide')];
+const done=document.getElementById('done');const dots=document.getElementById('dots'),label=document.getElementById('label'),prev=document.getElementById('prev'),next=document.getElementById('next');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.title=s.dataset.title;b.onclick=()=>go(i);dots.appendChild(b)});
+let cur=-1,timers=[];
+function reveal(slide){
+  timers.forEach(clearTimeout);timers=[];
+  document.querySelectorAll('.pw.on').forEach(p=>p.classList.remove('on'));
+  slide.querySelectorAll('.pw').forEach((p,i)=>timers.push(setTimeout(()=>{
+    p.classList.add('on');
+    p.querySelectorAll('[begin="indefinite"]').forEach(a=>{try{a.beginElement()}catch(e){}});
+  },650+i*1000)));
+}
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;cur=i;
+  track.style.transform=`translate3d(${-cur*100}vw,0,0)`;
+  slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===cur));
+  label.textContent=`${cur+1} / ${slides.length} · ${slides[cur].dataset.title}`;
+  prev.disabled=cur===0;next.disabled=cur===slides.length-1;try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+  done.classList.toggle('show',cur===slides.length-1);
+  reveal(slides[cur]);}
+function finish(){if(finish.d)return;finish.d=1;document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>{try{parent.__comicDone=1}catch(e){}},600)}
+prev.onclick=()=>go(cur-1);next.onclick=()=>cur===slides.length-1?finish():go(cur+1);
+document.getElementById('skip').onclick=finish;done.onclick=finish;
+document.getElementById('replay').onclick=()=>reveal(slides[cur]);
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.getElementById('fs').onclick=fsToggle;
+addEventListener('keydown',e=>{const k=e.key;if(k==='Escape'){finish();return}if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();cur===slides.length-1?finish():go(cur+1)}else if(['ArrowLeft','PageUp'].includes(k))go(cur-1);else if(k==='Home')go(0);else if(k==='End')go(slides.length-1);else if(k.length===1&&'fFаА'.includes(k))fsToggle();else if(k.length===1&&'rRкК'.includes(k))reveal(slides[cur])});
+let lock=0;addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<20||Date.now()<lock)return;lock=Date.now()+900;go(cur+(d>0?1:-1))},{passive:true});
+let sx=null;addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));sx=null});
+addEventListener('resize',()=>{track.style.transition='none';track.style.transform=`translate3d(${-cur*100}vw,0,0)`;requestAnimationFrame(()=>track.style.transition='')});
+go(0);
+
+const cv=document.getElementById('snow'),cx=cv.getContext('2d');let fl=[];
+function sz(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;fl=Array.from({length:90},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:(1+Math.random()*2.4)*devicePixelRatio,v:(.3+Math.random()*.8)*devicePixelRatio,p:Math.random()*6}))}
+sz();addEventListener('resize',sz);
+(function tick(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.75)';for(const f of fl){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>
