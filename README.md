@@ -2,7 +2,7 @@
 
 Сюжетная 3D-игра для Рождественского геймдев-хакатона (IT-HUB Qaragandy, Караганда, 2026).
 
-**Играть в браузере:** [ссылка на GitHub Pages](https://OWNER.github.io/REPO/) — без установки, Chrome / Edge / Safari на ноутбуке.
+**Играть в браузере:** [temirlan-askarov.github.io/shchelkunchik-snow-front](https://temirlan-askarov.github.io/shchelkunchik-snow-front/) — без установки, Chrome / Edge / Safari на ноутбуке.
 
 ![Бой с Мышиным королём](screenshots/s_boss3.png)
 
