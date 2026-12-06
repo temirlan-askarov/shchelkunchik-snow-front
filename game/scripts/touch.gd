@@ -110,13 +110,7 @@ func _move(i: int, pos: Vector2) -> void:
 
 func _btn_on(b: Array) -> bool:
 	## only the buttons that do something right now are shown (no snowballs before the sack, no ability before the square)
-	var st = game.story
-	if st == null: return true
-	match str(b[0]):
-		"throw": return st.armed
-		"scoop": return st.armed or st.phase in ["hearth", "gifts"]
-		"ability": return st.ability != null
-	return true
+	return true             # v44: all four buttons always on screen
 
 
 func _release_all() -> void:
