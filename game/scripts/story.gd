@@ -1089,9 +1089,13 @@ func _scene_amb(n: int) -> void:
 	if amb.size() > 0 and is_instance_valid(amb[0]): _face(p, amb[0].position)
 	var steps: Array
 	if n == 1:
-		steps = [{"say": "m1", "t": "a1_1"}, {"say": "n1", "t": "a1_3"}]          # v43: shorter
+		steps = [{"say": "m1", "t": "a1_1", "nocam": true}, {"say": "n1", "t": "a1_3", "nocam": true}]          # v43: shorter
 	else:
-		steps = [{"say": "m1", "t": "a2_1"}]
+		steps = [{"say": "m1", "t": "a2_1", "nocam": true}]
+	# v44: no cut-away camera here (it could land inside the wall by the breach) — stay behind him, looking at the mouse
+	if amb.size() > 0 and is_instance_valid(amb[0]):
+		var fy := atan2(amb[0].position.x - p.position.x, amb[0].position.z - p.position.z)
+		game.cam_yaw = fy; game.cam_pitch = -0.12
 	game.sfx.play("deny", 0.6)
 	run(steps, _amb_fight)
 
