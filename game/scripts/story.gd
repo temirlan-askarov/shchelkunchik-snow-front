@@ -14,7 +14,7 @@ const PLAYER_THAW := 5.0
 const GIFT_GOAL := 1                # v43: 1 gift for the 3-minute demo (was 3)
 const BOSS_HP := 5                  # v43: 5 hits for a 3-minute demo (was 15)
 const BATTLE_TIME := 120.0
-const ARMY := ["private", "scout", "grenadier", "drummer", "private"]     # v43: the one wave — 5 mice already on the square
+const ARMY := ["private", "scout", "grenadier", "drummer"]     # v43: the one wave — 4 mice already on the square
 const WAVES := [[]]   # v43: one wave — only the mice already on the square (was 3 waves)
 const WAVE_GATES := [[-25.0, 0.5], [25.0, -0.5], [-2.5, 17.5], [2.5, 17.5], [-24.0, -1.5], [24.0, 1.5]]   # v41: west, east and the street — never past the king
 const SPK := {"n1": Color(1.0, 0.78, 0.36), "n2": Color(0.62, 0.84, 1.0), "king": Color(1.0, 0.42, 0.45), "creator": Color(1.0, 0.9, 0.6), "m1": Color(0.86, 0.8, 1.0), "m2": Color(1.0, 0.66, 0.82)}
@@ -978,7 +978,7 @@ func _armies() -> void:
 		u.position = Vector3(-4.5 + i * 9.0, 0, 10.0 + randf_range(-1, 1)); u.yaw = PI; u.rotation.y = PI
 		u.snow = 5; allies.append(u)
 	for i in ARMY.size():
-		var m := _mouse(ARMY[i], Vector3(-12.0 + i * 6.0, 0, -8.0 + randf_range(-1.5, 1.5)))
+		var m := _mouse(ARMY[i], Vector3((i - (ARMY.size() - 1) * 0.5) * 6.0, 0, -8.0 + randf_range(-1.5, 1.5)))
 		m.snow = 5; m.set_meta("wave", 1); army.append(m)
 	boss = game._spawn(1, "king", "general", {"mskin": "king"})
 	boss.make_boss(1.55)

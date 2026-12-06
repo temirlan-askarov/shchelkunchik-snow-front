@@ -1178,7 +1178,7 @@ func _bot(u: Unit, dt: float) -> void:
 	elif tg:
 		var d := Vector2(tg.position.x - u.position.x, tg.position.z - u.position.z)
 		var dist := d.length(); var n := d / maxf(dist, 0.01)
-		var want := 14.0 if u.kind == "king" else 16.0
+		var want := 14.0 if u.kind == "king" else (9.0 if story and u.team == 1 else 16.0)    # v43: story mice come closer — easier to hit
 		var k := 1.0 if dist > want + 4 else (-1.0 if dist < want - 5 else 0.0)
 		w = n * k + Vector2(-n.y, n.x) * ai["strafe"] * 0.8
 		if story and k > 0.0 and not story.no_route:
