@@ -1052,7 +1052,8 @@ func _update_balls(dt: float) -> void:
 			for u: Unit in units:
 				if u == b["owner"] or u.is_frozen(): continue
 				var dx := p.x - u.position.x; var dz := p.z - u.position.z
-				if dx * dx + dz * dz < (u.hit_r + BALL_R) * (u.hit_r + BALL_R) and p.y > u.position.y and p.y < u.position.y + u.hit_h():
+				var hr: float = u.hit_r + BALL_R + (0.22 if story and b["owner"] == player and u.team == 1 else 0.0)    # v43: a bit more forgiving on mice
+				if dx * dx + dz * dz < hr * hr and p.y > u.position.y and p.y < u.position.y + u.hit_h():
 					hit = true
 					if u.team != b["owner"].team: _hit_unit(u, b["owner"], p)
 					else: _splat(p)
@@ -1196,6 +1197,14 @@ func _bot(u: Unit, dt: float) -> void:
 		w = Vector2(1 if u.team == 0 else -1, 0)
 	if tg == null: u.aiming = false
 	u.in_move = w.limit_length(1.0) * (0.0 if u.scooping else (0.85 if u.kind == "king" else 1.0))
+	if story and u.team == 1 and u.kind != "king":
+		# v43: story mice are slow and steady — no sprint, no hops, little side-stepping — so they are easy to hit
+		u.in_jump = false; u.in_sprint = false
+		if tg and not need_snow and ai["unstick"] <= 0.0:
+			var d2 := Vector2(tg.position.x - u.position.x, tg.position.z - u.position.z).normalized()
+			var side := Vector2(-d2.y, d2.x)
+			u.in_move -= side * u.in_move.dot(side) * 0.75
+		u.in_move *= 0.5
 	ai["crouch_t"] = maxf(0.0, ai["crouch_t"] - dt)
 	u.in_crouch = ai["crouch_t"] > 0.0
 	# throwing: wind up, then release at a led, slightly noisy aim point

@@ -48,6 +48,27 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--story"): plan = STORY_PLAN
 	if OS.get_cmdline_user_args().has("--font"): plan = [[1.5, "god", ""], [0.1, "dlg", "1"], [0.1, "story", ""], [6.0, "uit", "dlg"], [1.5, "uit", "dlg2"], [1.5, "uit", "hide"],
 		[1.0, "uit", "big"], [2.0, "uit", "chap"], [4.0, "quit", ""]]
+	if OS.get_cmdline_user_args().has("--trailer"):     # v42: clean cinematic frames for the pitch deck
+		process_priority = 1000
+		var extra := {
+			"s_start": [["cine", "player,amb0,0.0,1.3,-3.2,A,1.1,50"], ["nohud", ""], [0.6, "shot", "c_start"]],
+			"s_amb2": [["cine", "player,amb0,0.9,1.5,-2.6,B,0.9,48"], ["nohud", ""], [0.4, "shot", "c_amb"], ["cine", "amb0,player,-1.6,0.6,2.6,A,1.0,50"], [0.4, "shot", "c_amb_mouse"], ["cineoff", ""]],
+			"s_house3": [["nohud", ""], [0.3, "shot", "c_house"]],
+			"s_battle": [["nohud", ""], ["cine", "player,origin,0.9,1.6,-2.8,B,1.5,55"], [0.4, "shot", "c_battle"], ["cineoff", ""]],
+			"s_boss": [["nohud", ""], ["cine", "player,boss,0.9,1.6,-2.8,B,2.4,45"], [0.3, "shot", "c_boss_over"], ["cine", "boss,player,-2.2,0.5,4.8,A,2.6,50"], [0.3, "shot", "c_boss_low"], ["cine", "player,boss,-4.0,2.6,-6.0,B,1.5,55"], [0.3, "shot", "c_boss_wide"], ["cineoff", ""]],
+			"s_boss2": [["cine", "boss,player,2.2,0.8,5.5,A,2.4,48"], [0.3, "shot", "c_boss_low2"], ["cine", "player,boss,-1.0,1.4,-3.0,B,2.2,42"], [0.3, "shot", "c_boss_over2"], ["cineoff", ""]],
+			"s_boss3": [["cine", "boss,player,0.0,1.0,7.0,A,2.2,45"], [0.3, "shot", "c_boss_front"], ["cineoff", ""]],
+			"s_tree2": [["nohud", ""], ["cine", "origin,player,0.0,2.5,19.0,A,4.5,50"], [0.4, "shot", "c_tree_wide"], ["cineoff", ""]],
+			"s_gifts_pile": [["cine", "origin,player,5.5,1.4,11.5,A,3.0,55"], [0.4, "shot", "c_gifts"], ["cineoff", ""]],
+			"s_final2": [["nohud", ""], ["cine", "origin,player,0.0,3.0,21.0,A,5.0,50"], [0.4, "shot", "c_final_wide"], ["cine", "origin,player,-7.0,1.2,12.0,A,4.0,55"], [0.4, "shot", "c_final_side"], ["cineoff", ""]],
+		}
+		plan = []
+		for st in STORY_PLAN:
+			plan.append(st)
+			if st[1] == "shot" and extra.has(st[2]):
+				for e in extra[st[2]]:
+					if e.size() == 2: plan.append([0.05, e[0], e[1]])
+					else: plan.append(e)
 	if OS.get_cmdline_user_args().has("--lag"):           # v42: the whole story without screenshots, only the SPIKE lines matter
 		plan = []; game.set_meta("spawn_timing", true)
 		for st in STORY_PLAN: plan.append([st[0], "nop" if st[1] == "shot" else st[1], st[2]])
@@ -111,10 +132,33 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--ach"): plan = [[2.0, "achscreen", ""], [2.2, "shot", "u_ach"], [0.1, "quit", ""]]
 
 
+var cine: Array = []
+func _cine_t(n: String) -> Vector3:
+	var st = game.story
+	match n:
+		"player": return game.player.position
+		"boss": return st.boss.position if st and st.boss and is_instance_valid(st.boss) else Vector3.ZERO
+		"survivor": return st.survivor.position if st and st.survivor and is_instance_valid(st.survivor) else Vector3.ZERO
+		"amb0": return st.amb[0].position if st and st.amb.size() > 0 and is_instance_valid(st.amb[0]) else Vector3.ZERO
+	return Vector3.ZERO
+
+
+func _apply_cine() -> void:
+	## trailer camera: eye in A's frame facing B (x right, y up, z towards B), looking at A or B
+	var a := _cine_t(cine[0]); var b := _cine_t(cine[1])
+	var f := Vector3(b.x - a.x, 0, b.z - a.z); f = f.normalized() if f.length() > 0.01 else Vector3(0, 0, 1)
+	var r := Vector3.UP.cross(f).normalized()
+	var eye := a + r * float(cine[2]) + Vector3.UP * float(cine[3]) + f * float(cine[4])
+	var at := (a if cine[5] == "A" else b) + Vector3(0, float(cine[6]), 0)
+	game.set_meta("cam_lock", true); game.cam.h_offset = 0.0; game.cam.fov = float(cine[7])
+	game.cam.global_position = eye; game.cam.look_at(at)
+
+
 var _spike_us := 0
 var _clock := 0.0
 func _process(dt: float) -> void:
 	t += dt
+	if cine.size() >= 8: _apply_cine()
 	# v42: every frame slower than 40 ms is printed with where the game was, to find hitches
 	var now := Time.get_ticks_usec()
 	_clock += dt
@@ -344,6 +388,11 @@ func _process(dt: float) -> void:
 		"over": game.S["score"][0] = 30; game.end_match()
 		"quit": get_tree().quit()
 		"god": game.set_meta("god", true)
+		"nohud":
+			game.ui.visible = false
+			for c in game.ui.get_children(): if c is CanvasItem: c.visible = false
+		"cineoff": cine = []
+		"cine": cine = Array(s[2].split(","))
 		"uit":
 			var t0 := Time.get_ticks_usec()
 			match str(s[2]):

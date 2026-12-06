@@ -12,10 +12,10 @@ extends Node
 
 const PLAYER_THAW := 5.0
 const GIFT_GOAL := 3                # v41: 3 gifts (was 5); everyone else swaps gifts too
-const BOSS_HP := 15                 # v41: 15 hits (was 21)
+const BOSS_HP := 5                  # v43: 5 hits for a 3-minute demo (was 15)
 const BATTLE_TIME := 120.0
-const ARMY := ["private", "scout", "grenadier", "drummer", "private"]     # v40: one more mouse (the first wave, already on the square)
-const WAVES := [[], ["scout", "private", "grenadier", "drummer"], ["officer", "grenadier", "scout", "private", "drummer"]]   # v40: +1 mouse per wave
+const ARMY := ["private", "scout", "grenadier"]     # v43: 2 waves in all, smaller ones (first wave already on the square)
+const WAVES := [[], ["scout", "officer", "private"]]   # v43: 2 waves (was 3)
 const WAVE_GATES := [[-25.0, 0.5], [25.0, -0.5], [-2.5, 17.5], [2.5, 17.5], [-24.0, -1.5], [24.0, 1.5]]   # v41: west, east and the street — never past the king
 const SPK := {"n1": Color(1.0, 0.78, 0.36), "n2": Color(0.62, 0.84, 1.0), "king": Color(1.0, 0.42, 0.45), "creator": Color(1.0, 0.9, 0.6), "m1": Color(0.86, 0.8, 1.0), "m2": Color(1.0, 0.66, 0.82)}
 const GIFT_COLS := [Color(0.86, 0.12, 0.2), Color(0.1, 0.5, 0.85), Color(0.15, 0.65, 0.35), Color(0.95, 0.75, 0.15), Color(0.6, 0.25, 0.8), Color(0.95, 0.95, 0.95)]
@@ -904,28 +904,15 @@ func _scene_house() -> void:
 		{"do": func():
 			survivor.remove_meta("iced"); survivor.frozen_t = 0.01},     # the warmth reaches him: the frost melts away
 		{"wait": 1.6},
-		{"say": "n1", "t": "s1_1"},
 		{"do": func(): _lie(survivor, false)},
 		{"wait": 0.9},
 		{"do": func(): _face(survivor, p.position)},
 		{"say": "n2", "t": "s1_2", "g": "wave"},
-		{"say": "n1", "t": "s1_3"},
-		{"say": "n2", "t": "s1_4"},
+		# v43: 3-minute demo — one choice, the bag comes straight from the wardrobe
 		{"choice": ["c1_a", "c1_b", "c1_c"], "then": [[{"say": "n2", "t": "r1_a"}], [{"say": "n2", "t": "r1_b"}], [{"say": "n2", "t": "r1_c"}]]},
-		{"do": func(): _face(survivor, sack.position)},
-		{"say": "n2", "t": "s2_1", "g": "salute"},
-		{"walk": [survivor, _v(L["wardrobe_at"])], "max": 4.0},
-		{"do": func(): _face(survivor, sack.position); survivor.play_gesture("scoop", 0.9)},
-		{"wait": 0.7},
-		{"do": func(): sack.set_meta("hold", survivor)},
-		{"walk": [survivor, p.position + (survivor.position - p.position).normalized() * 1.5], "max": 3.0},
-		{"do": func(): _face(survivor, p.position); _face(p, survivor.position)},
-		{"say": "n2", "t": "s2_2"},
-		{"say": "n1", "t": "s2_3"},
-		{"say": "n2", "t": "s2_4"},
+		{"say": "n2", "t": "s2_4", "g": "salute"},
 		{"do": _give_bag},
-		{"wait": 1.3},
-		{"choice": ["c2_a", "c2_b", "c2_c"], "then": [[{"say": "n2", "t": "r2_a", "g": "salute"}], [{"say": "n2", "t": "r2_b"}], [{"say": "n2", "t": "r2_c", "g": "victory"}]]},
+		{"wait": 0.8},
 	], func():
 		# v42: the fixed corner camera stays after the talk — it lets go only once the player steps out of the house
 		survivor.set_meta("follow", true); survivor.snow = 6
@@ -1004,7 +991,7 @@ func _armies() -> void:
 
 
 func _scene_walk_talk() -> void:
-	run([{"say": "n1", "t": "s3_1"}, {"say": "n2", "t": "s3_2"}, {"say": "n1", "t": "s3_3"}], Callable(), false)
+	run([{"say": "n2", "t": "s3_2"}], Callable(), false)          # v43: shorter
 
 
 # ================================================================ 4: the square
@@ -1015,11 +1002,9 @@ func _scene_arrive() -> void:
 	var p: Unit = game.player
 	run([
 		{"do": func(): _cam_to(Vector3(0, 13, 34), Vector3(0, 1.5, -6), 1.1)},
-		{"wait": 2.8},
+		{"wait": 2.0},
 		{"say": "king", "t": "s4_1", "g": "salute"},
 		{"say": "n1", "t": "s4_2"},
-		{"say": "n2", "t": "s4_3", "g": "salute"},
-		{"say": "king", "t": "s4_4", "g": "victory"},
 	], func():
 		survivor.remove_meta("follow")
 		_face(p, Vector3(0, 0, 0))
@@ -1082,7 +1067,7 @@ func _amb_spawn(n: int) -> void:
 	amb = []
 	var spots: Array = [[-17.4, 78.5, 0.0], [-14.6, 79.8, 0.0]] if n == 1 else [[3.2, 47.4, PI / 2], [5.8, 44.8, PI / 2]]
 	var vs := ["scout", "grenadier"]
-	for i in 2:
+	for i in 1:                                 # v43: one mouse per ambush
 		var sp: Array = spots[i]
 		var m := _mouse(vs[i], Vector3(sp[0], 0, sp[1]))
 		m.yaw = sp[2]; m.rotation.y = sp[2]; m.face_yaw = sp[2]
@@ -1099,9 +1084,9 @@ func _scene_amb(n: int) -> void:
 	if amb.size() > 0 and is_instance_valid(amb[0]): _face(p, amb[0].position)
 	var steps: Array
 	if n == 1:
-		steps = [{"say": "m1", "t": "a1_1"}, {"say": "m2", "t": "a1_2", "g": "victory"}, {"say": "n1", "t": "a1_3"}, {"say": "m1", "t": "a1_4"}]
+		steps = [{"say": "m1", "t": "a1_1"}, {"say": "n1", "t": "a1_3"}]          # v43: shorter
 	else:
-		steps = [{"say": "m1", "t": "a2_1"}, {"say": "n2", "t": "a2_2", "g": "salute"}, {"say": "m2", "t": "a2_3", "g": "victory"}]
+		steps = [{"say": "m1", "t": "a2_1"}]
 	game.sfx.play("deny", 0.6)
 	run(steps, _amb_fight)
 
@@ -1360,7 +1345,7 @@ func boss_ai(u: Unit, dt: float) -> void:
 			u.in_move = (n * k + Vector2(-n.y, n.x) * 0.45).limit_length(1.0) * 0.8
 			u.face_yaw = atan2(n.x, n.y)
 			bs["cd"] -= dt
-			if summons_done < 2 and u.hp <= BOSS_HP - (summons_done + 1) * BOSS_HP / 3:
+			if false and summons_done < 2 and u.hp <= BOSS_HP - (summons_done + 1) * BOSS_HP / 3:
 				_boss_start("summon")
 			elif bs["cd"] <= 0.0 and not p.is_frozen():
 				var order := ["volley", "slam", "dash", "volley", "rain"]
@@ -1521,9 +1506,7 @@ func _scene_finale() -> void:
 	if survivor.position.distance_to(p.position) > 4.0: survivor.position = p.position + Vector3(1.6, 0, 1.2)
 	run([
 		{"say": "king", "t": "s5_1"},
-		{"say": "n1", "t": "s5_2"},
 		{"do": func(): boss.in_crouch = true},
-		{"say": "king", "t": "s5_3"},
 		{"do": _magic_start},
 		{"wait": 1.6},
 		{"do": _dissolve_all},
@@ -1531,8 +1514,7 @@ func _scene_finale() -> void:
 		{"do": _grow_tree},
 		{"wait": 5.2},
 		{"do": _creator_appear},
-		{"wait": 5.4},
-		{"say": "creator", "t": "s5_4"},
+		{"wait": 4.0},
 		{"say": "creator", "t": "s5_5"},
 		{"do": _conjure_gifts},
 		{"wait": 2.0},
