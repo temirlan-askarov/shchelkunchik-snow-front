@@ -22,6 +22,8 @@ var look_id := -1
 var look_last := Vector2.ZERO
 var btn_id := {}          # touch index -> action
 var font: Font
+var got_touch := false
+const MOUSE_ID := 100
 
 
 func setup(g) -> void:
@@ -51,7 +53,7 @@ func _btn_pos(b: Array) -> Vector2:
 
 func _btn_at(p: Vector2) -> Array:
 	for b: Array in BTNS:
-		if p.distance_to(_btn_pos(b)) < float(b[4]) * 1.15: return b
+		if _btn_on(b) and p.distance_to(_btn_pos(b)) < float(b[4]) * 1.15: return b
 	return []
 
 
@@ -59,31 +61,62 @@ func _input(e: InputEvent) -> void:
 	if not _active():
 		if stick_id >= 0 or look_id >= 0 or not btn_id.is_empty(): _release_all()
 		return
-	var s := pad.get_viewport_rect().size
 	if e is InputEventScreenTouch:
+		got_touch = true
 		var t := e as InputEventScreenTouch
-		if t.pressed:
-			var b: Array = _btn_at(t.position)
-			if not b.is_empty():
-				btn_id[t.index] = b[0]; Input.action_press(b[0])
-			elif t.position.x < s.x * 0.45 and stick_id < 0:
-				stick_id = t.index; stick_o = t.position; stick_p = t.position
-			elif t.position.x >= s.x * 0.45 and look_id < 0:
-				look_id = t.index; look_last = t.position
-		else:
-			if btn_id.has(t.index): Input.action_release(btn_id[t.index]); btn_id.erase(t.index)
-			if t.index == stick_id: stick_id = -1
-			if t.index == look_id: look_id = -1
-		pad.queue_redraw()
+		if t.pressed: _down(t.index, t.position)
+		else: _up(t.index)
 	elif e is InputEventScreenDrag:
+		got_touch = true
 		var d := e as InputEventScreenDrag
-		if d.index == stick_id:
-			stick_p = d.position; pad.queue_redraw()
-		elif d.index == look_id:
-			var rel := d.position - look_last; look_last = d.position
-			var k: float = 0.0055 * G.settings["sens"] / 100.0
-			game.cam_yaw -= rel.x * k
-			game.cam_pitch = clampf(game.cam_pitch - rel.y * k, -0.75, 0.55)
+		_move(d.index, d.position)
+	elif not got_touch and e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		# some phones hand the page only the emulated mouse: one finger still drives everything
+		var m := e as InputEventMouseButton
+		if m.pressed: _down(MOUSE_ID, m.position)
+		else: _up(MOUSE_ID)
+	elif not got_touch and e is InputEventMouseMotion and (stick_id == MOUSE_ID or look_id == MOUSE_ID):
+		_move(MOUSE_ID, (e as InputEventMouseMotion).position)
+
+
+func _down(i: int, pos: Vector2) -> void:
+	var s := pad.get_viewport_rect().size
+	var b: Array = _btn_at(pos)
+	if not b.is_empty():
+		btn_id[i] = b[0]; Input.action_press(b[0])
+	elif pos.x < s.x * 0.5 and stick_id < 0:
+		stick_id = i; stick_o = pos; stick_p = pos
+	elif look_id < 0:
+		look_id = i; look_last = pos
+	pad.queue_redraw()
+
+
+func _up(i: int) -> void:
+	if btn_id.has(i): Input.action_release(btn_id[i]); btn_id.erase(i)
+	if i == stick_id: stick_id = -1
+	if i == look_id: look_id = -1
+	pad.queue_redraw()
+
+
+func _move(i: int, pos: Vector2) -> void:
+	if i == stick_id:
+		stick_p = pos; pad.queue_redraw()
+	elif i == look_id:
+		var rel := pos - look_last; look_last = pos
+		var k: float = 0.0055 * G.settings["sens"] / 100.0
+		game.cam_yaw -= rel.x * k
+		game.cam_pitch = clampf(game.cam_pitch - rel.y * k, -0.75, 0.55)
+
+
+func _btn_on(b: Array) -> bool:
+	## only the buttons that do something right now are shown (no snowballs before the sack, no ability before the square)
+	var st = game.story
+	if st == null: return true
+	match str(b[0]):
+		"throw": return st.armed
+		"scoop": return st.armed or st.phase in ["hearth", "gifts"]
+		"ability": return st.ability != null
+	return true
 
 
 func _release_all() -> void:
@@ -111,6 +144,7 @@ func _draw_pad() -> void:
 	var k := o + move_vec() * STICK_R
 	pad.draw_circle(k, 52, Color(1, 1, 1, 0.38 if stick_id >= 0 else 0.2))
 	for b: Array in BTNS:
+		if not _btn_on(b): continue
 		var c := _btn_pos(b)
 		var r: float = b[4]
 		var down := btn_id.values().has(b[0])

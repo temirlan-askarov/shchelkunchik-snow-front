@@ -55,7 +55,7 @@ func _ready() -> void:
 	burst_mat.vertex_color_use_as_albedo = true
 	sfx = Sfx.new(); add_child(sfx)
 	ui = GameUI.new(); add_child(ui); ui.setup(self)
-	if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--touch"):
+	if _is_phone() or OS.get_cmdline_user_args().has("--touch"):
 		touch = TouchPad.new(); add_child(touch); touch.setup(self)
 		# a tap must not throw by itself: the throw and ability buttons on screen do that
 		for a in ["throw", "ability"]:
@@ -446,6 +446,15 @@ func _stats(u: Unit) -> Dictionary:
 
 
 # ================================================================ input
+func _is_phone() -> bool:
+	## phones and tablets (an iPad says "Macintosh" but has a touch screen); laptops with a touch screen keep the mouse
+	if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile"): return true
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) ? 1 : 0", true)
+		return int(r) == 1
+	return false
+
+
 func looking() -> bool:
 	## the player is in control of the camera: mouse captured, or a touch screen
 	return touch != null or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
