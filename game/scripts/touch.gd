@@ -24,6 +24,30 @@ var btn_id := {}          # touch index -> action
 var font: Font
 var got_touch := false
 const MOUSE_ID := 100
+var js := false                # v44: on the web the touches are read straight from the browser (Safari on iPhone
+                               # did not pass finger drags through to the engine reliably)
+var js_held := {}
+
+const JS_PAD := """(function(){ if (window.tp) return 1;
+var T = window.tp = {on:false, VW:1, VH:1, btns:[], stick:null, look:null, lx:0, ly:0, held:{}};
+function cv(){ return document.getElementById('canvas') || document.querySelector('canvas'); }
+function vp(t){ var r = cv().getBoundingClientRect(); return [(t.clientX - r.left) * T.VW / r.width, (t.clientY - r.top) * T.VH / r.height]; }
+function hit(x, y){ for (var i = 0; i < T.btns.length; i++){ var b = T.btns[i], dx = x - b[1], dy = y - b[2]; if (dx*dx + dy*dy < b[3]*b[3]*1.4) return b[0]; } return null; }
+function start(e){ if (!T.on) return; for (var i = 0; i < e.changedTouches.length; i++){ var t = e.changedTouches[i], p = vp(t), b = hit(p[0], p[1]);
+  if (b) T.held[t.identifier] = b;
+  else if (p[0] < T.VW * 0.5 && !T.stick) T.stick = {id:t.identifier, ox:p[0], oy:p[1], px:p[0], py:p[1]};
+  else if (!T.look) T.look = {id:t.identifier, x:p[0], y:p[1]}; } }
+function move(e){ if (!T.on) return; for (var i = 0; i < e.changedTouches.length; i++){ var t = e.changedTouches[i], p = vp(t);
+  if (T.stick && t.identifier === T.stick.id){ T.stick.px = p[0]; T.stick.py = p[1]; }
+  else if (T.look && t.identifier === T.look.id){ T.lx += p[0] - T.look.x; T.ly += p[1] - T.look.y; T.look.x = p[0]; T.look.y = p[1]; } } }
+function end(e){ for (var i = 0; i < e.changedTouches.length; i++){ var t = e.changedTouches[i]; delete T.held[t.identifier];
+  if (T.stick && t.identifier === T.stick.id) T.stick = null; if (T.look && t.identifier === T.look.id) T.look = null; } }
+var o = {capture:true, passive:true};
+window.addEventListener('touchstart', start, o); window.addEventListener('touchmove', move, o);
+window.addEventListener('touchend', end, o); window.addEventListener('touchcancel', end, o);
+T.poll = function(){ var s = T.stick ? [T.stick.ox, T.stick.oy, T.stick.px, T.stick.py] : null;
+  var r = JSON.stringify({s:s, lx:T.lx, ly:T.ly, b:Object.values(T.held)}); T.lx = 0; T.ly = 0; return r; };
+return 1; })()"""
 
 
 func setup(g) -> void:
@@ -35,6 +59,8 @@ func setup(g) -> void:
 	pad.draw.connect(_draw_pad)
 	add_child(pad)
 	font = ThemeDB.fallback_font
+	if OS.has_feature("web"):
+		js = int(JavaScriptBridge.eval(JS_PAD, true)) == 1
 
 
 func _active() -> bool:
@@ -58,6 +84,7 @@ func _btn_at(p: Vector2) -> Array:
 
 
 func _input(e: InputEvent) -> void:
+	if js: return                  # the browser-side pad handles the fingers
 	if not _active():
 		if stick_id >= 0 or look_id >= 0 or not btn_id.is_empty(): _release_all()
 		return
@@ -119,8 +146,41 @@ func _release_all() -> void:
 	pad.queue_redraw()
 
 
+func _poll_js(on: bool) -> void:
+	var s := pad.get_viewport_rect().size
+	var bl: Array = []
+	for b: Array in BTNS:
+		var c := _btn_pos(b); bl.append([b[0], c.x, c.y, b[4]])
+	var raw = JavaScriptBridge.eval("tp.on=%s;tp.VW=%f;tp.VH=%f;tp.btns=%s;tp.poll()" % ["true" if on else "false", s.x, s.y, JSON.stringify(bl)], true)
+	var d = JSON.parse_string(str(raw)) if raw != null else null
+	if typeof(d) != TYPE_DICTIONARY: return
+	var st = d.get("s")
+	if st is Array and st.size() == 4:
+		stick_id = 0; stick_o = Vector2(st[0], st[1]); stick_p = Vector2(st[2], st[3])
+	else:
+		stick_id = -1
+	var lx := float(d.get("lx", 0.0)); var ly := float(d.get("ly", 0.0))
+	if on and (lx != 0.0 or ly != 0.0):
+		var k: float = 0.0055 * G.settings["sens"] / 100.0
+		game.cam_yaw -= lx * k
+		game.cam_pitch = clampf(game.cam_pitch - ly * k, -0.75, 0.55)
+	var now := {}
+	for a in d.get("b", []): now[str(a)] = true
+	if not on: now = {}
+	for a in now:
+		if not js_held.has(a) and on: Input.action_press(a)
+	for a in js_held:
+		if not now.has(a): Input.action_release(a)
+	js_held = now
+	btn_id = {}
+	var i := 0
+	for a in js_held: btn_id[i] = a; i += 1
+	pad.queue_redraw()
+
+
 func _process(_dt: float) -> void:
 	var on := _active()
+	if js: _poll_js(on)
 	if pad.visible != on: pad.visible = on
 	if on and Engine.get_process_frames() % 10 == 0: pad.queue_redraw()
 
