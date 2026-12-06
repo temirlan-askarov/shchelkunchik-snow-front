@@ -2,7 +2,7 @@
 
 Сюжетная 3D-игра для Рождественского геймдев-хакатона (IT-HUB Qaragandy, Караганда, 2026).
 
-**Играть в браузере:** [temirlan-askarov.github.io/shchelkunchik-snow-front](https://temirlan-askarov.github.io/shchelkunchik-snow-front/) — без установки, Chrome / Edge / Safari на ноутбуке.
+**Играть в браузере:** [temirlan-askarov.github.io/shchelkunchik-snow-front](https://temirlan-askarov.github.io/shchelkunchik-snow-front/) — без установки, в браузере на ноутбуке или на телефоне (Chrome / Edge / Safari).
 
 ![Бой с Мышиным королём](screenshots/s_boss3.png)
 
@@ -29,6 +29,8 @@
 | Бег / присед / прыжок | Shift / Ctrl / Пробел |
 | Способность | F |
 | Диалоги | Пробел или ЛКМ |
+
+**На телефоне:** джойстик слева — ходьба (до упора — бег), свайп справа — камера, кнопки «Бросок», «Снег / E», «Прыжок», «Замедл.»; диалоги и меню — тапом. Держите телефон горизонтально.
 
 ## Языки
 

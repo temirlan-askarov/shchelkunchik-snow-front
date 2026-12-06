@@ -40,6 +40,7 @@ const DEFAULT_YAW := 0.42
 var title3d: Node3D
 var keys_down := {}
 var story: StoryRun = null
+var touch: TouchPad = null     # v44: on-screen controls on phones and tablets
 
 
 func _ready() -> void:
@@ -54,6 +55,12 @@ func _ready() -> void:
 	burst_mat.vertex_color_use_as_albedo = true
 	sfx = Sfx.new(); add_child(sfx)
 	ui = GameUI.new(); add_child(ui); ui.setup(self)
+	if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--touch"):
+		touch = TouchPad.new(); add_child(touch); touch.setup(self)
+		# a tap must not throw by itself: the throw and ability buttons on screen do that
+		for a in ["throw", "ability"]:
+			for ev in InputMap.action_get_events(a):
+				if ev is InputEventMouseButton: InputMap.action_erase_event(a, ev)
 	_menu_scene()
 	to_menu()
 	if OS.has_feature("web"): web_perf = str(JavaScriptBridge.eval("location.search")).contains("perf")
@@ -439,8 +446,15 @@ func _stats(u: Unit) -> Dictionary:
 
 
 # ================================================================ input
+func looking() -> bool:
+	## the player is in control of the camera: mouse captured, or a touch screen
+	return touch != null or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
 func _unhandled_input(e: InputEvent) -> void:
-	if mode == "play":
+	if mode == "play" and touch and e is InputEventMouse:
+		pass                                  # v44: on a touch screen the pad turns the camera, taps only press buttons
+	elif mode == "play":
 		if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var s: float = 0.0023 * G.settings["sens"] / 100.0
 			cam_yaw -= e.relative.x * s
@@ -514,17 +528,21 @@ func _process(dt: float) -> void:
 		p.in_move = Vector2.ZERO; p.in_jump = false; p.scooping = has_meta("force_scoop")
 	elif not p.is_frozen():
 		var f := Input.get_axis("back", "fwd"); var s := Input.get_axis("left", "right")
+		var tsprint := false
+		if touch:
+			var mv := touch.move_vec()
+			if mv.length() > 0.05: f = -mv.y; s = mv.x; tsprint = mv.length() > 0.97
 		var fwd := Vector2(sin(cam_yaw), cos(cam_yaw)); var rgt := Vector2(-cos(cam_yaw), sin(cam_yaw))
 		p.in_move = (fwd * f + rgt * s).limit_length(1.0) if act else Vector2.ZERO
-		p.in_sprint = Input.is_action_pressed("sprint")
+		p.in_sprint = Input.is_action_pressed("sprint") or tsprint
 		p.in_crouch = Input.is_action_pressed("crouch")
 		p.in_jump = act and Input.is_action_just_pressed("jump")
 		if not (story and story.cutscene): p.face_yaw = cam_yaw
 		p.scooping = act and Input.is_action_pressed("scoop") and p.building == null and not (story and (story.interacting or not story.armed))
 		var sword: bool = story != null and story.ability != null and story.ability.sword_on()
-		if act and sword and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if act and sword and looking():
 			if Input.is_action_just_pressed("throw"): story.ability.swing()
-		elif act and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not (story and not story.armed):
+		elif act and looking() and not (story and not story.armed):
 			if Input.is_action_just_pressed("throw"):
 				if p.snow <= 0: ui.toast(G.t("noammo")); sfx.play("deny")
 				elif p.start_charge(): sfx.play("charge")

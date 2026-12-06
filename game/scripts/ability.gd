@@ -79,7 +79,7 @@ func tick(dt: float) -> void:
 	var rdt := dt / maxf(Engine.time_scale, 0.05)
 	cd = maxf(0.0, cd - rdt)
 	var auto: bool = game.has_meta("autotest_dlg")          # autotests drive it themselves (stray real input ignored)
-	var just := Input.is_action_just_pressed("ability") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not auto
+	var just: bool = Input.is_action_just_pressed("ability") and game.looking() and not auto
 	if kind == "sword":
 		if active:
 			t -= rdt; swing_cd -= rdt
