@@ -53,6 +53,7 @@ return 1; })()"""
 func setup(g) -> void:
 	game = g
 	layer = 30
+	process_priority = -100     # press the actions BEFORE main.gd reads them this frame (else just_pressed is lost)
 	pad = Control.new()
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
