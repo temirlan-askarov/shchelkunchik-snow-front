@@ -11,7 +11,7 @@ extends Node
 ##  6. "Give the magic": hand a gift to everybody, kindness points -> all gather at the tree, the closing line.
 
 const PLAYER_THAW := 5.0
-const GIFT_GOAL := 3                # v41: 3 gifts (was 5); everyone else swaps gifts too
+const GIFT_GOAL := 1                # v43: 1 gift for the 3-minute demo (was 3)
 const BOSS_HP := 5                  # v43: 5 hits for a 3-minute demo (was 15)
 const BATTLE_TIME := 120.0
 const ARMY := ["private", "scout", "grenadier"]     # v43: 2 waves in all, smaller ones (first wave already on the square)
@@ -810,10 +810,10 @@ func tick(dt: float) -> void:
 			_battle_noise(dt)
 			var dsq := Vector2(p.position.x, p.position.z).length()
 			if not armies_up and dsq < 62.0: _armies()
-			if not amb2_up and p.position.z < 61.0: amb2_up = true; _amb_spawn(2)
-			if amb_n < 2 and amb2_up and seq.is_empty() and (game.world._path_seg(p.position) >= 3 or (amb.size() > 0 and is_instance_valid(amb[0]) and p.position.distance_to(amb[0].position) < 13.0)):
+			if not amb2_up and p.position.z < 61.0: amb2_up = true          # v43: no second ambush on the way
+			if false and amb_n < 2 and amb2_up and seq.is_empty() and (game.world._path_seg(p.position) >= 3 or (amb.size() > 0 and is_instance_valid(amb[0]) and p.position.distance_to(amb[0].position) < 13.0)):
 				_scene_amb(2)
-			if not talked3 and amb_n >= 2 and game.world._path_seg(p.position) >= 4: talked3 = true; _scene_walk_talk()
+			if not talked3 and seq.is_empty() and game.world._path_seg(p.position) >= 4: talked3 = true; _scene_walk_talk()
 			if p.position.z < 38.0 and absf(p.position.x) < 7.5 and seq.is_empty(): _scene_arrive()
 		"battle":
 			if not wave_wait:
@@ -1134,12 +1134,10 @@ func _amb_done() -> void:
 
 # ================================================================ v32: the ability cards
 func _ability_pick() -> void:
+	# v43: no pick screen — the only ability is slowing time
 	phase = "pick"; cutscene = true
 	game.ui.set_objective("")
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	AbilityArt.cards(game.ui, _ability_chosen)
-	if game.has_meta("autotest_dlg"):
-		get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(game) and phase == "pick": AbilityArt.choose(game.ui, int(game.get_meta("autotest_ability", 0))))
+	_ability_chosen(1)
 
 
 func _ability_chosen(i: int) -> void:
