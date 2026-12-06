@@ -793,8 +793,10 @@ func tick(dt: float) -> void:
 			crawl_t = -1.0; p.in_crouch = false; p.in_move = Vector2.ZERO
 			_cam_release()
 			# v44: then turn the camera to his back, looking down the street — "forward" on the stick goes the right way
-			game.cam_yaw = PI; game.cam_pitch = -0.12
-			game.cam_pos = p.position - Vector3(sin(PI), 0, cos(PI)) * 3.2 + Vector3(0, 2.0, 0)
+			var fy := PI
+			if amb.size() > 0 and is_instance_valid(amb[0]): fy = atan2(amb[0].position.x - p.position.x, amb[0].position.z - p.position.z)
+			game.cam_yaw = fy; game.cam_pitch = -0.12; p.face_yaw = fy
+			game.cam_pos = p.position - Vector3(sin(fy), 0, cos(fy)) * 3.2 + Vector3(0, 2.0, 0)
 	match phase:
 		"intro":
 			if amb.size() > 0 and is_instance_valid(amb[0]) and not p.is_frozen() and Vector2(p.position.x - amb[0].position.x, p.position.z - amb[0].position.z).length() < 11.5: _scene_amb(1)
